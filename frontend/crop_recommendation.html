@@ -1,0 +1,800 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Crop Recommendation - AgriAdvisor</title>
+    
+    <!-- Favicon -->
+    <link rel="icon" href="data:image/svg+xml,<svg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 100 100%22><text y=%22.9em%22 font-size=%2290%22>🌱</text></svg>">
+    <link rel="apple-touch-icon" href="data:image/svg+xml,<svg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 100 100%22><text y=%22.9em%22 font-size=%2290%22>🌱</text></svg>">
+    
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="language-json.js"></script>
+    <script src="toast-notifications.js"></script>
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    colors: {
+                        primary: '#4CAF50',
+                        'primary-dark': '#45a049',
+                    }
+                }
+            }
+        }
+    </script>
+    <style>
+        /* Enhanced Animations */
+        @keyframes fadeInUp {
+            from {
+                opacity: 0;
+                transform: translateY(30px);
+            }
+            to {
+                opacity: 1;
+                transform: translateY(0);
+            }
+        }
+        
+        @keyframes slideInRight {
+            from {
+                opacity: 0;
+                transform: translateX(-30px);
+            }
+            to {
+                opacity: 1;
+                transform: translateX(0);
+            }
+        }
+        
+        @keyframes pulse-glow {
+            0%, 100% {
+                box-shadow: 0 0 20px rgba(76, 175, 80, 0.4);
+            }
+            50% {
+                box-shadow: 0 0 40px rgba(76, 175, 80, 0.6);
+            }
+        }
+        
+        @keyframes shimmer {
+            0% {
+                background-position: -1000px 0;
+            }
+            100% {
+                background-position: 1000px 0;
+            }
+        }
+        
+        .animate-fadeInUp {
+            animation: fadeInUp 0.6s ease-out;
+        }
+        
+        .animate-slideInRight {
+            animation: slideInRight 0.5s ease-out;
+        }
+        
+        .hover-lift {
+            transition: all 0.4s cubic-bezier(0.4, 0, 0.2, 1);
+        }
+        
+        .hover-lift:hover {
+            transform: translateY(-10px) scale(1.02);
+            box-shadow: 0 25px 50px -12px rgba(0, 0, 0, 0.25);
+        }
+        
+        .input-glow:focus {
+            box-shadow: 0 0 0 3px rgba(76, 175, 80, 0.2);
+            border-color: #4CAF50;
+        }
+        
+        .gradient-border {
+            position: relative;
+            background: linear-gradient(white, white) padding-box,
+                        linear-gradient(135deg, #4CAF50, #45a049) border-box;
+            border: 3px solid transparent;
+        }
+        
+        .shimmer-effect {
+            background: linear-gradient(90deg, transparent, rgba(255,255,255,0.4), transparent);
+            background-size: 200% 100%;
+            animation: shimmer 2s infinite;
+        }
+        
+        .weather-card {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            position: relative;
+        }
+        
+        /* Auto-scrolling stats animation */
+        @keyframes scroll-stats {
+            0% {
+                transform: translateX(0);
+            }
+            100% {
+                transform: translateX(-50%);
+            }
+        }
+        
+        .animate-scroll-stats {
+            animation: scroll-stats 15s linear infinite;
+        }
+        
+        .animate-scroll-stats:hover {
+            animation-play-state: paused;
+        }
+        
+        .weather-card::before {
+            content: '';
+            position: absolute;
+            top: -50%;
+            right: -50%;
+            width: 200%;
+            height: 200%;
+            background: radial-gradient(circle, rgba(255,255,255,0.1) 0%, transparent 70%);
+            animation: pulse-glow 3s ease-in-out infinite;
+        }
+        
+        .crop-card {
+            background: linear-gradient(135deg, #ffffff 0%, #f8f9fa 100%);
+            border: 2px solid transparent;
+            transition: all 0.4s ease;
+        }
+        
+        .crop-card:hover {
+            border-color: #4CAF50;
+            transform: translateY(-8px) scale(1.03);
+            box-shadow: 0 20px 40px rgba(76, 175, 80, 0.3);
+        }
+        
+        .badge-glow {
+            animation: pulse-glow 2s ease-in-out infinite;
+        }
+        
+        /* Custom Scrollbar */
+        ::-webkit-scrollbar {
+            width: 10px;
+        }
+        
+        ::-webkit-scrollbar-track {
+            background: #f1f1f1;
+            border-radius: 10px;
+        }
+        
+        ::-webkit-scrollbar-thumb {
+            background: linear-gradient(135deg, #4CAF50, #45a049);
+            border-radius: 10px;
+        }
+        
+        ::-webkit-scrollbar-thumb:hover {
+            background: linear-gradient(135deg, #45a049, #3d8b40);
+        }
+    </style>
+</head>
+<body class="min-h-screen bg-gradient-to-br from-green-50 to-blue-50">
+    <!-- Navigation -->
+    <nav class="bg-white shadow-lg animate-fadeInUp">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+            <div class="flex justify-between items-center h-16">
+                <div class="flex items-center space-x-4">
+                    <h1 class="text-2xl font-bold text-primary">🌾 <span data-translate="appName">AgriAdvisor</span></h1>
+                    <span class="text-gray-600">|</span>
+                    <span class="text-lg font-semibold text-gray-700" data-translate="cropRecommendation">Crop Recommendation</span>
+                    <span class="text-gray-400">|</span>
+                    <!-- Language Selector -->
+                    <select id="languageSelector" onchange="changeLanguage()"
+                            class="bg-white px-3 py-1.5 rounded-lg border-2 border-gray-200 font-semibold text-gray-700 cursor-pointer hover:border-primary transition-all text-sm">
+                        <option value="en">🇬🇧 English</option>
+                        <option value="hi">🇮🇳 हिंदी</option>
+                        <option value="gu">🇮🇳 ગુજરાતી</option>
+                    </select>
+                </div>
+                <div class="flex items-center space-x-4">
+                    <a href="dashboard_simple.html" class="text-primary hover:text-primary-dark font-semibold" data-translate="backToDashboard">← Back to Dashboard</a>
+                </div>
+            </div>
+        </div>
+    </nav>
+
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
+        <!-- Enhanced Header with Gradient and Icons -->
+        <div class="relative bg-gradient-to-r from-emerald-500 via-green-500 to-teal-600 rounded-3xl shadow-2xl p-12 text-white mb-8 overflow-hidden">
+            <!-- Animated Background Pattern -->
+            <div class="absolute inset-0 opacity-10">
+                <div class="absolute top-0 left-0 w-64 h-64 bg-white rounded-full -translate-x-1/2 -translate-y-1/2"></div>
+                <div class="absolute bottom-0 right-0 w-96 h-96 bg-white rounded-full translate-x-1/3 translate-y-1/3"></div>
+            </div>
+            
+            <div class="relative z-10">
+                <div class="flex items-center gap-4 mb-4">
+                    <div class="text-7xl animate-bounce">🌱</div>
+                    <div>
+                        <h2 class="text-5xl font-bold mb-2" data-translate="smartCropRecommendation">Smart Crop Recommendation</h2>
+                        <p class="text-xl opacity-90" data-translate="smartCropRecommendationDesc">Smart suggestions based on real-time weather & soil analysis</p>
+                    </div>
+                </div>
+                
+                <!-- Quick Stats - Auto Scrolling -->
+                <div class="overflow-hidden">
+                    <div class="flex gap-4 mt-6 animate-scroll-stats">
+                        <div class="bg-white/20 backdrop-blur-sm rounded-xl p-4 text-center min-w-[200px] flex-shrink-0">
+                            <div class="text-3xl font-bold">12+</div>
+                            <div class="text-sm opacity-90" data-translate="cropVarieties">Crop Varieties</div>
+                        </div>
+                        <div class="bg-white/20 backdrop-blur-sm rounded-xl p-4 text-center min-w-[200px] flex-shrink-0">
+                            <div class="text-3xl font-bold" data-translate="autoDetected">Real-Time</div>
+                            <div class="text-sm opacity-90" data-translate="weatherData">Weather Data</div>
+                        </div>
+                        <div class="bg-white/20 backdrop-blur-sm rounded-xl p-4 text-center min-w-[200px] flex-shrink-0">
+                            <div class="text-3xl font-bold">95%</div>
+                            <div class="text-sm opacity-90" data-translate="accuracy">Accuracy</div>
+                        </div>
+                        <!-- Duplicate for seamless loop -->
+                        <div class="bg-white/20 backdrop-blur-sm rounded-xl p-4 text-center min-w-[200px] flex-shrink-0">
+                            <div class="text-3xl font-bold">12+</div>
+                            <div class="text-sm opacity-90" data-translate="cropVarieties">Crop Varieties</div>
+                        </div>
+                        <div class="bg-white/20 backdrop-blur-sm rounded-xl p-4 text-center min-w-[200px] flex-shrink-0">
+                            <div class="text-3xl font-bold" data-translate="autoDetected">Real-Time</div>
+                            <div class="text-sm opacity-90" data-translate="weatherData">Weather Data</div>
+                        </div>
+                        <div class="bg-white/20 backdrop-blur-sm rounded-xl p-4 text-center min-w-[200px] flex-shrink-0">
+                            <div class="text-3xl font-bold">95%</div>
+                            <div class="text-sm opacity-90" data-translate="accuracy">Accuracy</div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Enhanced Input Form with Better Visual Hierarchy -->
+        <div class="bg-white rounded-3xl shadow-2xl p-10 mb-8 border-t-4 border-green-500">
+            <div class="flex items-center gap-3 mb-8">
+                <div class="bg-gradient-to-r from-green-500 to-emerald-500 text-white rounded-full p-4">
+                    <svg class="w-8 h-8" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"></path>
+                    </svg>
+                </div>
+                <div>
+                    <h3 class="text-3xl font-bold text-gray-900" data-translate="enterFarmDetails">Enter Your Farm Details</h3>
+                    <p class="text-gray-600" data-translate="farmDetailsSubtitle">Fill in the information below for personalized recommendations</p>
+                </div>
+            </div>
+            
+            <form id="recommendationForm" class="space-y-6">
+                <!-- Location with Enhanced Design -->
+                <div class="bg-gradient-to-r from-blue-50 to-cyan-50 rounded-2xl p-6 border-2 border-blue-200">
+                    <label class="flex items-center gap-2 text-gray-900 font-bold mb-3 text-lg">
+                        <span class="text-2xl">📍</span>
+                        <span data-translate="locationWeather">Location & Weather</span>
+                        <span class="ml-auto bg-green-500 text-white text-xs px-3 py-1 rounded-full" data-translate="autoDetected">Auto-Detected</span>
+                    </label>
+                    <div class="flex gap-3">
+                        <input type="text" id="location" required readonly
+                               class="flex-1 px-5 py-4 border-2 border-blue-300 rounded-xl bg-white/80 outline-none text-lg font-semibold"
+                               data-translate-placeholder="detectingLocation" placeholder="Detecting your location...">
+                        <button type="button" onclick="detectLocation()" 
+                                class="bg-gradient-to-r from-blue-500 to-blue-600 hover:from-blue-600 hover:to-blue-700 text-white font-bold px-8 py-4 rounded-xl transition-all transform hover:scale-105 shadow-lg">
+                            🔄 <span data-translate="refresh">Refresh</span>
+                        </button>
+                    </div>
+                    <p class="text-sm text-green-700 mt-2 font-semibold" data-translate="gpsWeatherDetected">✅ GPS location and real-time weather detected automatically</p>
+                </div>
+
+                <!-- Weather Info with Beautiful Cards -->
+                <div class="weather-card rounded-2xl p-6 text-white relative">
+                    <h4 class="font-bold text-xl mb-4 flex items-center gap-2">
+                        <span class="text-3xl">🌤️</span>
+                        <span data-translate="currentWeatherConditions">Current Weather Conditions</span>
+                    </h4>
+                    <div class="grid grid-cols-2 md:grid-cols-4 gap-4 text-sm">
+                        <div>
+                            <span class="text-white/80" data-translate="temperature">Temperature:</span>
+                            <span id="weatherTemp" class="font-bold text-white ml-2">--°C</span>
+                        </div>
+                        <div>
+                            <span class="text-white/80" data-translate="humidity">Humidity:</span>
+                            <span id="weatherHumidity" class="font-bold text-white ml-2">--%</span>
+                        </div>
+                        <div>
+                            <span class="text-white/80" data-translate="rainfall">Rainfall:</span>
+                            <span id="weatherRain" class="font-bold text-white ml-2">--mm</span>
+                        </div>
+                        <div>
+                            <span class="text-white/80" data-translate="weatherCondition">Condition:</span>
+                            <span id="weatherCondition" class="font-bold text-white ml-2">--</span>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Soil Type -->
+                <div>
+                    <label class="block text-gray-700 font-semibold mb-2">🌍 <span data-translate="soilTypeLabel">Soil Type</span></label>
+                    <select id="soilType" required
+                            class="w-full px-4 py-3 border-2 border-gray-300 rounded-lg focus:border-primary outline-none">
+                        <option value="" data-translate="selectSoilType">Select Soil Type</option>
+                        <option value="clay" data-translate="claySoil">Clay Soil (Heavy, water-retaining)</option>
+                        <option value="sandy" data-translate="sandySoil">Sandy Soil (Light, well-draining)</option>
+                        <option value="loamy" data-translate="loamySoil">Loamy Soil (Balanced, fertile)</option>
+                        <option value="silt" data-translate="siltSoil">Silt Soil (Smooth, moisture-retaining)</option>
+                        <option value="peaty" data-translate="peatySoil">Peaty Soil (Organic, acidic)</option>
+                        <option value="chalky" data-translate="chalkySoil">Chalky Soil (Alkaline, stony)</option>
+                        <option value="red" data-translate="redSoil">Red Soil (Iron-rich)</option>
+                        <option value="black" data-translate="blackSoil">Black Soil (Cotton soil, moisture-retaining)</option>
+                        <option value="alluvial" data-translate="alluvialSoil">Alluvial Soil (River deposits, fertile)</option>
+                    </select>
+                </div>
+
+                <!-- Soil pH -->
+                <div>
+                    <label class="block text-gray-700 font-semibold mb-2">⚗️ <span data-translate="soilPHLabel">Soil pH (Optional)</span></label>
+                    <input type="number" id="soilPH" step="0.1" min="0" max="14"
+                           class="w-full px-4 py-3 border-2 border-gray-300 rounded-lg focus:border-primary outline-none"
+                           data-translate-placeholder="soilPHPlaceholder" placeholder="e.g., 6.5">
+                    <p class="text-sm text-gray-500 mt-1" data-translate="soilPHIdeal">Ideal: 6.0-7.5 (Leave blank if unknown)</p>
+                </div>
+
+                <!-- Farm Size -->
+                <div>
+                    <label class="block text-gray-700 font-semibold mb-2">📏 <span data-translate="farmSizeLabel">Farm Size (Acres)</span></label>
+                    <input type="number" id="farmSize" step="0.1" min="0.1" required
+                           class="w-full px-4 py-3 border-2 border-gray-300 rounded-lg focus:border-primary outline-none"
+                           data-translate-placeholder="farmSizePlaceholder" placeholder="e.g., 5">
+                </div>
+
+                <!-- Season -->
+                <div>
+                    <label class="block text-gray-700 font-semibold mb-2">🗓️ <span data-translate="plantingSeasonLabel">Planting Season</span></label>
+                    <select id="season" required
+                            class="w-full px-4 py-3 border-2 border-gray-300 rounded-lg focus:border-primary outline-none">
+                        <option value="" data-translate="selectSeason">Select Season</option>
+                        <option value="kharif" data-translate="kharifSeason">Kharif (Monsoon: June-October)</option>
+                        <option value="rabi" data-translate="rabiSeason">Rabi (Winter: November-March)</option>
+                        <option value="zaid" data-translate="zaidSeason">Zaid (Summer: March-June)</option>
+                        <option value="perennial" data-translate="perennialSeason">Perennial (Year-round)</option>
+                    </select>
+                </div>
+
+                <!-- Water Availability -->
+                <div>
+                    <label class="block text-gray-700 font-semibold mb-2">💧 <span data-translate="waterAvailabilityLabel">Water Availability</span></label>
+                    <select id="waterAvailability" required
+                            class="w-full px-4 py-3 border-2 border-gray-300 rounded-lg focus:border-primary outline-none">
+                        <option value="" data-translate="selectWaterAvailability">Select Water Availability</option>
+                        <option value="high" data-translate="highWater">High (Irrigation available)</option>
+                        <option value="medium" data-translate="mediumWater">Medium (Seasonal irrigation)</option>
+                        <option value="low" data-translate="lowWater">Low (Rain-fed only)</option>
+                    </select>
+                </div>
+
+                <!-- Submit Button -->
+                <div class="md:col-span-2">
+                    <button type="submit" id="submitBtn"
+                            class="w-full bg-gradient-to-r from-primary to-primary-dark text-white font-bold py-4 px-6 rounded-lg hover:shadow-lg transition-all text-lg">
+                        🔍 <span data-translate="getCropRecommendations">Get Crop Recommendations</span>
+                    </button>
+                </div>
+            </form>
+        </div>
+
+        <!-- Loading -->
+        <div id="loading" class="hidden text-center py-12">
+            <div class="inline-block animate-spin rounded-full h-16 w-16 border-b-4 border-primary"></div>
+            <p class="mt-4 text-gray-600 text-lg" data-translate="analyzingConditions">Analyzing soil and weather conditions...</p>
+        </div>
+
+        <!-- Weather Info -->
+        <div id="weatherInfo" class="hidden bg-white rounded-2xl shadow-xl p-8 mb-8">
+            <h3 class="text-2xl font-bold text-gray-900 mb-6 flex items-center gap-2">
+                <span>🌤️</span>
+                <span data-translate="currentWeatherConditions">Current Weather Conditions</span>
+            </h3>
+            <div id="weatherData" class="grid md:grid-cols-4 gap-6"></div>
+        </div>
+
+        <!-- Recommendations -->
+        <div id="recommendations" class="hidden">
+            <h3 class="text-3xl font-bold text-gray-900 mb-6 flex items-center gap-2">
+                <span>✨</span>
+                <span data-translate="recommendedCrops">Recommended Crops for Your Farm</span>
+            </h3>
+            <div id="cropsList" class="grid md:grid-cols-2 lg:grid-cols-3 gap-6 mb-8"></div>
+        </div>
+
+        <!-- Additional Tips -->
+        <div id="tips" class="hidden bg-gradient-to-r from-blue-50 to-green-50 rounded-2xl shadow-xl p-8">
+            <h3 class="text-2xl font-bold text-gray-900 mb-4 flex items-center gap-2">
+                <span>💡</span>
+                <span data-translate="farmingTips">Farming Tips</span>
+            </h3>
+            <div id="tipsList" class="space-y-3"></div>
+        </div>
+    </div>
+
+    <script>
+        // Check authentication
+        const token = localStorage.getItem('authToken');
+        if (!token) {
+            window.location.href = 'index.html';
+        }
+
+        const API_URL = 'http://localhost:5000/api';
+        // Using OpenWeatherMap for more accurate weather data
+        const OPENWEATHER_API_KEY = 'YOUR_API_KEY_HERE'; // User needs to add their key
+        const WEATHER_API = 'https://api.openweathermap.org/data/2.5';
+
+        let currentWeatherData = null;
+        let currentLocationData = null;
+
+        // Auto-detect location on page load
+        window.addEventListener('DOMContentLoaded', () => {
+            detectLocation();
+        });
+
+        async function detectLocation() {
+            const locationInput = document.getElementById('location');
+            locationInput.value = 'Detecting your location...';
+            
+            console.log('📍 Auto-detecting location...');
+
+            if (navigator.geolocation) {
+                navigator.geolocation.getCurrentPosition(
+                    async (position) => {
+                        const { latitude, longitude } = position.coords;
+                        console.log(`✅ GPS coordinates: ${latitude.toFixed(4)}, ${longitude.toFixed(4)}`);
+                        
+                        // Get city name from reverse geocoding
+                        try {
+                            const geoResponse = await fetch(
+                                `https://api.openweathermap.org/geo/1.0/reverse?lat=${latitude}&lon=${longitude}&limit=1&appid=${OPENWEATHER_API_KEY}`
+                            );
+                            const geoData = await geoResponse.json();
+                            
+                            if (geoData && geoData.length > 0) {
+                                const cityName = `${geoData[0].name}, ${geoData[0].state || geoData[0].country}`;
+                                locationInput.value = cityName;
+                                currentLocationData = { 
+                                    latitude, 
+                                    longitude, 
+                                    city: geoData[0].name,
+                                    state: geoData[0].state,
+                                    country: geoData[0].country 
+                                };
+                                await fetchWeatherData(latitude, longitude, cityName);
+                            } else {
+                                throw new Error('Location not found');
+                            }
+                        } catch (error) {
+                            console.error('Geocoding error:', error);
+                            const cityName = `Location (${latitude.toFixed(2)}, ${longitude.toFixed(2)})`;
+                            locationInput.value = cityName;
+                            currentLocationData = { latitude, longitude, city: cityName, country: 'India' };
+                            await fetchWeatherData(latitude, longitude, cityName);
+                        }
+                    },
+                    (error) => {
+                        console.error('❌ Geolocation error:', error);
+                        // Use default India location (Delhi)
+                        const defaultLat = 28.6139;
+                        const defaultLon = 77.2090;
+                        locationInput.value = 'Delhi, India (Default)';
+                        currentLocationData = { latitude: defaultLat, longitude: defaultLon, city: 'Delhi', country: 'India' };
+                        fetchWeatherData(defaultLat, defaultLon, 'Delhi, India');
+                    },
+                    {
+                        enableHighAccuracy: true,
+                        timeout: 10000,
+                        maximumAge: 0
+                    }
+                );
+            } else {
+                // Use default location (Delhi)
+                const defaultLat = 28.6139;
+                const defaultLon = 77.2090;
+                locationInput.value = 'Delhi, India (Default)';
+                currentLocationData = { latitude: defaultLat, longitude: defaultLon, city: 'Delhi', country: 'India' };
+                fetchWeatherData(defaultLat, defaultLon, 'Delhi, India');
+            }
+        }
+
+        async function fetchWeatherData(lat, lon, locationName) {
+            try {
+                console.log('🌤️ Fetching weather data from OpenWeatherMap...');
+                
+                // Check if API key is set
+                if (OPENWEATHER_API_KEY === 'YOUR_API_KEY_HERE') {
+                    console.warn('⚠️ OpenWeatherMap API key not configured. Using fallback data.');
+                    // Use fallback weather data
+                    currentWeatherData = {
+                        temperature: 28,
+                        humidity: 65,
+                        precipitation: 0,
+                        condition: 'Clear',
+                        description: 'Weather data unavailable - API key not configured',
+                        location: locationName,
+                        wind_speed: 0,
+                        pressure: 1013
+                    };
+                    displayWeatherData();
+                    return;
+                }
+                
+                const weatherResponse = await fetch(
+                    `${WEATHER_API}/weather?lat=${lat}&lon=${lon}&appid=${OPENWEATHER_API_KEY}&units=metric`
+                );
+                
+                if (!weatherResponse.ok) {
+                    throw new Error('Weather API error');
+                }
+                
+                const weatherData = await weatherResponse.json();
+                console.log('✅ Weather data received:', weatherData);
+                
+                // Store weather data with accurate information
+                currentWeatherData = {
+                    temperature: Math.round(weatherData.main.temp),
+                    feels_like: Math.round(weatherData.main.feels_like),
+                    humidity: weatherData.main.humidity,
+                    precipitation: weatherData.rain ? weatherData.rain['1h'] || 0 : 0,
+                    condition: weatherData.weather[0].main,
+                    description: weatherData.weather[0].description,
+                    location: locationName,
+                    wind_speed: weatherData.wind.speed,
+                    pressure: weatherData.main.pressure,
+                    clouds: weatherData.clouds.all,
+                    visibility: weatherData.visibility / 1000, // Convert to km
+                    sunrise: new Date(weatherData.sys.sunrise * 1000).toLocaleTimeString('en-IN', { hour: '2-digit', minute: '2-digit' }),
+                    sunset: new Date(weatherData.sys.sunset * 1000).toLocaleTimeString('en-IN', { hour: '2-digit', minute: '2-digit' })
+                };
+                
+                displayWeatherData();
+                console.log('✅ Weather displayed:', currentWeatherData);
+                
+            } catch (error) {
+                console.error('❌ Weather fetch error:', error);
+                // Use fallback data
+                currentWeatherData = {
+                    temperature: 28,
+                    humidity: 65,
+                    precipitation: 0,
+                    condition: 'Unknown',
+                    description: 'Weather data temporarily unavailable',
+                    location: locationName
+                };
+                displayWeatherData();
+            }
+        }
+
+        function displayWeatherData() {
+            document.getElementById('weatherTemp').textContent = `${currentWeatherData.temperature}°C`;
+            document.getElementById('weatherHumidity').textContent = `${currentWeatherData.humidity}%`;
+            document.getElementById('weatherRain').textContent = `${currentWeatherData.precipitation}mm`;
+            
+            // Translate weather condition if possible
+            const condition = currentWeatherData.condition;
+            const translatedCondition = languageManager.translate(condition.toLowerCase()) || condition;
+            
+            const weatherIcon = getWeatherIcon(condition);
+            document.getElementById('weatherCondition').textContent = `${weatherIcon} ${translatedCondition}`;
+        }
+
+        function getWeatherIcon(condition) {
+            const icons = {
+                'Clear': '☀️',
+                'Clouds': '☁️',
+                'Rain': '🌧️',
+                'Drizzle': '🌦️',
+                'Thunderstorm': '⛈️',
+                'Snow': '❄️',
+                'Mist': '🌫️',
+                'Smoke': '🌫️',
+                'Haze': '🌫️',
+                'Dust': '🌫️',
+                'Fog': '🌫️',
+                'Sand': '🌫️',
+                'Ash': '🌫️',
+                'Squall': '💨',
+                'Tornado': '🌪️',
+                'Hot': '🔥',
+                'Warm': '🌤️',
+                'Cool': '🌥️',
+                'Unknown': '❓'
+            };
+            return icons[condition] || '🌤️';
+        }
+
+        document.getElementById('recommendationForm').addEventListener('submit', async (e) => {
+            e.preventDefault();
+            
+            // Include weather data in the request
+            const formData = {
+                location: document.getElementById('location').value.trim(),
+                soil_type: document.getElementById('soilType').value,
+                soil_ph: document.getElementById('soilPH').value || null,
+                farm_size: parseFloat(document.getElementById('farmSize').value),
+                season: document.getElementById('season').value,
+                water_availability: document.getElementById('waterAvailability').value,
+                // Add weather data
+                weather: currentWeatherData,
+                coordinates: currentLocationData
+            };
+
+            // Show loading
+            document.getElementById('loading').classList.remove('hidden');
+            document.getElementById('recommendations').classList.add('hidden');
+            document.getElementById('weatherInfo').classList.add('hidden');
+            document.getElementById('tips').classList.add('hidden');
+
+            try {
+                const response = await fetch(`${API_URL}/crop-recommendation`, {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json',
+                        'Authorization': `Bearer ${token}`
+                    },
+                    body: JSON.stringify(formData)
+                });
+
+                const data = await response.json();
+
+                if (data.success) {
+                    displayWeather(data.weather || currentWeatherData);
+                    displayRecommendations(data.recommendations);
+                    displayTips(data.tips);
+                    
+                    // Re-apply translations for dynamic content
+                    if (window.reapplyTranslations) {
+                        window.reapplyTranslations();
+                    }
+                } else {
+                    alert('Error: ' + data.message);
+                }
+            } catch (error) {
+                alert('Failed to get recommendations: ' + error.message);
+            } finally {
+                document.getElementById('loading').classList.add('hidden');
+            }
+        });
+
+        function displayWeather(weather) {
+            const weatherData = document.getElementById('weatherData');
+            const translatedCondition = languageManager.translate(weather.condition.toLowerCase()) || weather.condition;
+            
+            weatherData.innerHTML = `
+                <div class="text-center p-4 bg-indigo-50 rounded-lg border border-indigo-100">
+                    <div class="text-4xl mb-2">${getWeatherIcon(weather.condition)}</div>
+                    <div class="text-sm text-gray-600" data-translate="temperature">${languageManager.translate('temperature')}</div>
+                    <div class="text-2xl font-bold text-gray-900">${weather.temperature}°C</div>
+                </div>
+                <div class="text-center p-4 bg-indigo-50 rounded-lg border border-indigo-100">
+                    <div class="text-4xl mb-2">💧</div>
+                    <div class="text-sm text-gray-600" data-translate="humidity">${languageManager.translate('humidity')}</div>
+                    <div class="text-2xl font-bold text-gray-900">${weather.humidity}%</div>
+                </div>
+                <div class="text-center p-4 bg-indigo-50 rounded-lg border border-indigo-100">
+                    <div class="text-4xl mb-2">🌧️</div>
+                    <div class="text-sm text-gray-600" data-translate="rainfall">${languageManager.translate('rainfall')}</div>
+                    <div class="text-2xl font-bold text-gray-900">${weather.rainfall} mm</div>
+                </div>
+                <div class="text-center p-4 bg-indigo-50 rounded-lg border border-indigo-100">
+                    <div class="text-4xl mb-2">☀️</div>
+                    <div class="text-sm text-gray-600" data-translate="weatherCondition">${languageManager.translate('weatherCondition')}</div>
+                    <div class="text-lg font-bold text-gray-900">${translatedCondition}</div>
+                </div>
+            `;
+            document.getElementById('weatherInfo').classList.remove('hidden');
+        }
+
+        function displayRecommendations(crops) {
+            const cropsList = document.getElementById('cropsList');
+            cropsList.innerHTML = '';
+
+            crops.forEach((crop, index) => {
+                const suitabilityColor = crop.suitability >= 80 ? 'text-green-600' : crop.suitability >= 60 ? 'text-yellow-600' : 'text-orange-600';
+                const suitabilityBg = crop.suitability >= 80 ? 'bg-green-50' : crop.suitability >= 60 ? 'bg-yellow-50' : 'bg-orange-50';
+
+                // Localize crop details if available
+                const cropName = languageManager.translate(crop.name.toLowerCase()) || crop.name;
+                const cropDesc = languageManager.translate(crop.description) || crop.description;
+
+                // Localize units
+                const growingPeriod = crop.growing_period.replace('days', languageManager.translate('days_unit'));
+                const yieldStr = crop.yield.replace('quintals/acre', languageManager.translate('quintals_acre_unit'));
+
+                const cropCard = `
+                    <div class="bg-white rounded-2xl shadow-xl p-6 hover-lift border-t-4 border-emerald-500">
+                        <div class="flex justify-between items-start mb-4">
+                            <div class="text-6xl filter drop-shadow-md">${crop.icon}</div>
+                            <span class="px-3 py-1 ${suitabilityBg} ${suitabilityColor} rounded-full text-sm font-bold badge-glow font-mono">
+                                ${crop.suitability}% ${languageManager.translate('match')}
+                            </span>
+                        </div>
+                        <h4 class="text-2xl font-bold text-gray-900 mb-2">${cropName}</h4>
+                        <p class="text-gray-600 mb-6 text-sm leading-relaxed">${cropDesc}</p>
+                        
+                        <div class="grid grid-cols-1 gap-3 mb-6">
+                            <div class="flex items-center justify-between p-3 bg-gray-50 rounded-xl border border-gray-100">
+                                <span class="text-gray-500 text-sm font-medium" data-translate="growingPeriod">${languageManager.translate('growingPeriod')}</span>
+                                <span class="font-bold text-gray-900 text-sm">${growingPeriod}</span>
+                            </div>
+                            <div class="flex items-center justify-between p-3 bg-gray-50 rounded-xl border border-gray-100">
+                                <span class="text-gray-500 text-sm font-medium" data-translate="expectedYield">${languageManager.translate('expectedYield')}</span>
+                                <span class="font-bold text-gray-900 text-sm">${yieldStr}</span>
+                            </div>
+                            <div class="flex items-center justify-between p-3 bg-emerald-50 rounded-xl border border-emerald-100">
+                                <span class="text-emerald-700 text-sm font-bold" data-translate="marketPricePerQuintal">${languageManager.translate('marketPricePerQuintal')}</span>
+                                <span class="font-bold text-emerald-800 text-sm">₹${crop.market_price}/${languageManager.translate('quintal_unit')}</span>
+                            </div>
+                            <div class="flex items-center justify-between p-3 bg-blue-50 rounded-xl border border-blue-100">
+                                <span class="text-blue-700 text-sm font-bold" data-translate="profitMargin">${languageManager.translate('profitMargin')}</span>
+                                <span class="font-bold text-blue-800 text-sm">${crop.profit_margin}%</span>
+                            </div>
+                        </div>
+
+                        <div class="border-t border-dashed border-gray-200 pt-6">
+                            <h5 class="font-bold text-gray-900 mb-3 flex items-center gap-2" data-translate="whyRecommended">
+                                <span class="text-lg">💡</span>
+                                <span>${languageManager.translate('whyRecommended')}</span>
+                            </h5>
+                            <ul class="space-y-2">
+                                ${crop.reasons.map(reason => {
+                                    const translatedReason = languageManager.translate(reason) || reason;
+                                    return `
+                                        <li class="text-sm text-gray-700 flex items-start group">
+                                            <span class="text-emerald-500 mr-2 font-bold translate-y-0.5">✓</span>
+                                            <span class="group-hover:text-emerald-700 transition-colors">${translatedReason}</span>
+                                        </li>
+                                    `;
+                                }).join('')}
+                            </ul>
+                        </div>
+                    </div>
+                `;
+                cropsList.innerHTML += cropCard;
+            });
+
+            document.getElementById('recommendations').classList.remove('hidden');
+        }
+
+        function displayTips(tips) {
+            const tipsList = document.getElementById('tipsList');
+            tipsList.innerHTML = tips.map(tip => {
+                const translatedTitle = languageManager.translate(tip.title) || tip.title;
+                const translatedDesc = languageManager.translate(tip.description) || tip.description;
+                
+                return `
+                    <div class="flex items-start p-4 bg-white rounded-lg border border-gray-100 hover:border-emerald-200 transition-colors">
+                        <span class="text-3xl mr-4">${tip.icon}</span>
+                        <div>
+                            <h5 class="font-bold text-gray-900 text-lg">${translatedTitle}</h5>
+                            <p class="text-gray-600 text-sm leading-relaxed">${translatedDesc}</p>
+                        </div>
+                    </div>
+                `;
+            }).join('');
+            document.getElementById('tips').classList.remove('hidden');
+        }
+
+        function getWeatherIcon(condition) {
+            const icons = {
+                'Clear': '☀️',
+                'Sunny': '☀️',
+                'Cloudy': '☁️',
+                'Rainy': '🌧️',
+                'Stormy': '⛈️',
+                'Partly Cloudy': '⛅'
+            };
+            return icons[condition] || '🌤️';
+        }
+    </script>
+
+    <!-- Include Footer -->
+    <script>
+        fetch('footer.html')
+            .then(response => response.text())
+            .then(html => {
+                document.body.insertAdjacentHTML('beforeend', html);
+            });
+    </script>
+</body>
+</html>

@@ -1,0 +1,512 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Government Schemes - AgriAdvisor</title>
+    
+    <!-- Favicon -->
+    <link rel="icon" href="data:image/svg+xml,<svg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 100 100%22><text y=%22.9em%22 font-size=%2290%22>🏛️</text></svg>">
+    <link rel="apple-touch-icon" href="data:image/svg+xml,<svg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 100 100%22><text y=%22.9em%22 font-size=%2290%22>🏛️</text></svg>">
+    
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="language-json.js"></script>
+    <script src="toast-notifications.js"></script>
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    colors: {
+                        primary: '#4CAF50',
+                        'primary-dark': '#45a049',
+                    }
+                }
+            }
+        }
+    </script>
+</head>
+<body class="min-h-screen bg-gradient-to-br from-emerald-50 via-teal-50 to-green-50">
+    <!-- Navigation -->
+    <nav class="bg-white shadow-lg">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+            <div class="flex justify-between items-center h-16">
+                <div class="flex items-center space-x-4">
+                    <h1 class="text-2xl font-bold text-primary">🌾 AgriAdvisor</h1>
+                    <span class="text-gray-600">|</span>
+                    <span class="text-lg font-semibold text-gray-700">Government Schemes</span>
+                    <span class="text-gray-400">|</span>
+                    <!-- Language Selector -->
+                    <select id="languageSelector" 
+                            class="bg-white px-3 py-1.5 rounded-lg border-2 border-gray-200 font-semibold text-gray-700 cursor-pointer hover:border-orange-600 transition-all text-sm">
+                        <option value="en">🇬🇧 English</option>
+                        <option value="hi">🇮🇳 हिंदी</option>
+                        <option value="gu">🇮🇳 ગુજરાતી</option>
+                    </select>
+                </div>
+                <div class="flex items-center space-x-4">
+                    <a href="javascript:void(0)" onclick="goToHomeOrDashboard()" class="text-primary hover:text-primary-dark font-semibold">← Back</a>
+                </div>
+            </div>
+        </div>
+    </nav>
+
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
+        <!-- Hero Header with Stats -->
+        <div class="bg-gradient-to-r from-orange-500 via-orange-600 to-red-500 rounded-3xl shadow-2xl p-10 text-white mb-8 relative overflow-hidden">
+            <div class="absolute top-0 right-0 w-64 h-64 bg-white opacity-5 rounded-full -mr-32 -mt-32"></div>
+            <div class="absolute bottom-0 left-0 w-48 h-48 bg-white opacity-5 rounded-full -ml-24 -mb-24"></div>
+            <div class="relative z-10">
+                <div class="flex items-center mb-4">
+                    <div class="text-6xl mr-4">🏛️</div>
+                    <div>
+                        <h2 class="text-5xl font-bold mb-2">Government Schemes for Farmers</h2>
+                        <p class="text-xl opacity-90">Empowering Indian farmers with financial support & welfare programs</p>
+                    </div>
+                </div>
+                <div class="grid grid-cols-3 gap-6 mt-8">
+                    <div class="bg-white/20 backdrop-blur-sm rounded-xl p-4 text-center">
+                        <div class="text-3xl font-bold">10+</div>
+                        <div class="text-sm opacity-90">Active Schemes</div>
+                    </div>
+                    <div class="bg-white/20 backdrop-blur-sm rounded-xl p-4 text-center">
+                        <div class="text-3xl font-bold">₹6000</div>
+                        <div class="text-sm opacity-90">PM-KISAN/Year</div>
+                    </div>
+                    <div class="bg-white/20 backdrop-blur-sm rounded-xl p-4 text-center">
+                        <div class="text-3xl font-bold">All India</div>
+                        <div class="text-sm opacity-90">Coverage</div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Quick Stats Banner -->
+        <div class="grid md:grid-cols-4 gap-4 mb-8">
+            <div class="bg-gradient-to-br from-blue-500 to-blue-600 rounded-xl p-6 text-white shadow-lg">
+                <div class="text-3xl mb-2">💰</div>
+                <div class="text-2xl font-bold">4</div>
+                <div class="text-sm opacity-90">Subsidy Schemes</div>
+            </div>
+            <div class="bg-gradient-to-br from-green-500 to-green-600 rounded-xl p-6 text-white shadow-lg">
+                <div class="text-3xl mb-2">💳</div>
+                <div class="text-2xl font-bold">3</div>
+                <div class="text-sm opacity-90">Loan Programs</div>
+            </div>
+            <div class="bg-gradient-to-br from-purple-500 to-purple-600 rounded-xl p-6 text-white shadow-lg">
+                <div class="text-3xl mb-2">🛡️</div>
+                <div class="text-2xl font-bold">1</div>
+                <div class="text-sm opacity-90">Insurance Scheme</div>
+            </div>
+            <div class="bg-gradient-to-br from-orange-500 to-orange-600 rounded-xl p-6 text-white shadow-lg">
+                <div class="text-3xl mb-2">📚</div>
+                <div class="text-2xl font-bold">2</div>
+                <div class="text-sm opacity-90">Training Programs</div>
+            </div>
+        </div>
+
+        <!-- Filter Section -->
+        <div class="bg-gradient-to-br from-orange-50 to-yellow-100 border-2 border-orange-300 rounded-2xl shadow-xl p-6 mb-8">
+            <div class="flex items-center mb-4">
+                <span class="text-2xl mr-2">🔍</span>
+                <h3 class="text-xl font-bold text-gray-800">Find Your Perfect Scheme</h3>
+            </div>
+            <div class="grid md:grid-cols-3 gap-4">
+                <div>
+                    <label class="block text-gray-700 font-semibold mb-2">📋 Category</label>
+                    <select id="categoryFilter" onchange="filterSchemes()" class="w-full px-4 py-3 border-2 border-gray-300 rounded-lg focus:border-primary outline-none hover:border-primary transition-all">
+                        <option value="all">🌟 All Categories</option>
+                        <option value="subsidy">💰 Subsidies</option>
+                        <option value="loan">💳 Loans</option>
+                        <option value="insurance">🛡️ Insurance</option>
+                        <option value="training">📚 Training</option>
+                        <option value="equipment">🔧 Equipment</option>
+                    </select>
+                </div>
+                <div>
+                    <label class="block text-gray-700 font-semibold mb-2">📍 State</label>
+                    <select id="stateFilter" onchange="filterSchemes()" class="w-full px-4 py-3 border-2 border-gray-300 rounded-lg focus:border-primary outline-none hover:border-primary transition-all">
+                        <option value="all">🇮🇳 All India</option>
+                        <option value="gujarat">Gujarat</option>
+                        <option value="maharashtra">Maharashtra</option>
+                        <option value="punjab">Punjab</option>
+                        <option value="haryana">Haryana</option>
+                        <option value="up">Uttar Pradesh</option>
+                        <option value="mp">Madhya Pradesh</option>
+                    </select>
+                </div>
+                <div class="flex items-end">
+                    <button onclick="resetFilters()" class="w-full bg-gray-200 hover:bg-gray-300 text-gray-700 font-bold py-3 px-6 rounded-lg transition-all">
+                        🔄 Reset Filters
+                    </button>
+                </div>
+            </div>
+            <div class="mt-4 text-sm text-gray-600">
+                <span id="schemeCount" class="font-semibold text-primary">10 schemes</span> available
+            </div>
+        </div>
+
+        <!-- Schemes Grid -->
+        <div id="schemesList" class="grid md:grid-cols-2 gap-6">
+            <!-- Schemes will be loaded here -->
+        </div>
+    </div>
+
+
+
+    <script>
+        // Smart navigation - go to dashboard if logged in, home if not
+        function goToHomeOrDashboard() {
+            const token = localStorage.getItem('authToken');
+            if (token) {
+                window.location.href = 'dashboard_simple.html';
+            } else {
+                window.location.href = 'home.html';
+            }
+        }
+
+        // Government Schemes is a FREE feature - no login required
+        console.log('Government Schemes: Free access feature');
+
+        let schemes = [];
+
+        // Load real government schemes from API
+        async function loadGovernmentSchemes() {
+            try {
+                const response = await fetch('http://localhost:5000/api/government-schemes');
+                const result = await response.json();
+                
+                if (result.success && result.schemes) {
+                    // Filter only ACTIVE schemes
+                    schemes = result.schemes
+                        .filter(scheme => scheme.status && scheme.status.toLowerCase() === 'active')
+                        .map(scheme => ({
+                            id: scheme.id,
+                            name: scheme.name,
+                            category: scheme.category,
+                            state: "all",
+                            description: `${scheme.ministry} | Launched: ${scheme.launched}`,
+                            eligibility: scheme.eligibility,
+                            benefits: scheme.benefits,
+                            howToApply: `Visit ${scheme.website} or call ${scheme.helpline}`,
+                            website: scheme.website,
+                            icon: getCategoryIcon(scheme.category),
+                            budget: scheme.budget,
+                            beneficiaries: scheme.beneficiaries,
+                            helpline: scheme.helpline,
+                            status: scheme.status
+                        }));
+                    
+                    console.log(`Loaded ${schemes.length} active schemes from API`);
+                    displaySchemes();
+                    updateStats();
+                }
+            } catch (error) {
+                console.error('Error loading schemes from API:', error);
+                // Use fallback data if API fails
+                loadFallbackSchemes();
+            }
+        }
+
+        function getCategoryIcon(category) {
+            const icons = {
+                'subsidy': '💰',
+                'loan': '💳',
+                'insurance': '🛡️',
+                'training': '📚',
+                'equipment': '🔧'
+            };
+            return icons[category] || '📋';
+        }
+
+        function updateStats() {
+            // Count only active schemes by category
+            const stats = {
+                total: schemes.length,
+                subsidy: schemes.filter(s => s.category === 'subsidy').length,
+                loan: schemes.filter(s => s.category === 'loan').length,
+                insurance: schemes.filter(s => s.category === 'insurance').length,
+                training: schemes.filter(s => s.category === 'training').length,
+                equipment: schemes.filter(s => s.category === 'equipment').length
+            };
+            
+            // Update main header "Active Schemes" count
+            const headerStats = document.querySelectorAll('.grid.grid-cols-3 .bg-white\\/20');
+            if (headerStats.length > 0) {
+                const activeSchemesStat = headerStats[0].querySelector('.text-3xl');
+                if (activeSchemesStat) {
+                    activeSchemesStat.textContent = stats.total;
+                }
+            }
+            
+            // Update category counts in the quick stats banner
+            const statCards = document.querySelectorAll('.grid.md\\:grid-cols-4 .text-2xl.font-bold');
+            if (statCards.length >= 4) {
+                statCards[0].textContent = stats.subsidy; // Subsidy Schemes
+                statCards[1].textContent = stats.loan;    // Loan Programs
+                statCards[2].textContent = stats.insurance; // Insurance Scheme
+                statCards[3].textContent = stats.training; // Training Programs
+            }
+            
+            console.log('Stats updated - Active schemes only:', stats);
+        }
+
+        function loadFallbackSchemes() {
+            // Fallback schemes data - filter only active schemes
+            const allSchemes = [
+            {
+                id: 1,
+                name: "PM-KISAN (Pradhan Mantri Kisan Samman Nidhi)",
+                category: "subsidy",
+                state: "all",
+                description: "Direct income support of ₹6,000 per year to all farmer families",
+                eligibility: "All landholding farmer families",
+                benefits: "₹2,000 in three equal installments every 4 months",
+                howToApply: "Visit PM-KISAN portal or nearest CSC center",
+                website: "https://pmkisan.gov.in/",
+                icon: "💰",
+                status: "Active"
+            },
+            {
+                id: 2,
+                name: "Pradhan Mantri Fasal Bima Yojana (PMFBY)",
+                category: "insurance",
+                state: "all",
+                description: "Crop insurance scheme providing financial support to farmers in case of crop failure",
+                eligibility: "All farmers growing notified crops",
+                benefits: "Up to 90% premium subsidy, comprehensive risk coverage",
+                howToApply: "Through banks, CSCs, or insurance company agents",
+                website: "https://pmfby.gov.in/",
+                icon: "🛡️",
+                status: "Active"
+            },
+            {
+                id: 3,
+                name: "Kisan Credit Card (KCC)",
+                category: "loan",
+                state: "all",
+                description: "Credit facility for farmers to meet agricultural expenses",
+                eligibility: "All farmers including tenant farmers and sharecroppers",
+                benefits: "Interest subvention of 2%, up to ₹3 lakh at 7% interest",
+                howToApply: "Apply at any bank branch with land documents",
+                website: "https://www.india.gov.in/",
+                icon: "💳",
+                status: "Active"
+            },
+            {
+                id: 4,
+                name: "Soil Health Card Scheme",
+                category: "training",
+                state: "all",
+                description: "Provides soil health cards to farmers with recommendations on nutrients",
+                eligibility: "All farmers",
+                benefits: "Free soil testing and nutrient recommendations",
+                howToApply: "Contact local agriculture department",
+                website: "https://soilhealth.dac.gov.in/",
+                icon: "🌍",
+                status: "Active"
+            },
+            {
+                id: 5,
+                name: "Paramparagat Krishi Vikas Yojana (PKVY)",
+                category: "subsidy",
+                state: "all",
+                description: "Promotes organic farming and provides financial assistance",
+                eligibility: "Farmers willing to adopt organic farming",
+                benefits: "₹50,000 per hectare for 3 years",
+                howToApply: "Through state agriculture departments",
+                website: "https://pgsindia-ncof.gov.in/",
+                icon: "🌱",
+                status: "Active"
+            },
+            {
+                id: 6,
+                name: "National Agriculture Market (e-NAM)",
+                category: "equipment",
+                state: "all",
+                description: "Online trading platform for agricultural commodities",
+                eligibility: "All farmers and traders",
+                benefits: "Better price discovery, transparent auction process",
+                howToApply: "Register on e-NAM portal",
+                website: "https://www.enam.gov.in/",
+                icon: "📊",
+                status: "Active"
+            },
+            {
+                id: 7,
+                name: "Pradhan Mantri Krishi Sinchai Yojana (PMKSY)",
+                category: "subsidy",
+                state: "all",
+                description: "Irrigation support scheme - 'Per Drop More Crop'",
+                eligibility: "All farmers",
+                benefits: "Subsidy on drip/sprinkler irrigation systems",
+                howToApply: "Through state agriculture departments",
+                website: "https://pmksy.gov.in/",
+                icon: "💧",
+                status: "Active"
+            },
+            {
+                id: 8,
+                name: "Agriculture Infrastructure Fund",
+                category: "loan",
+                state: "all",
+                description: "Financing facility for agriculture infrastructure projects",
+                eligibility: "Farmers, FPOs, Agri-entrepreneurs",
+                benefits: "₹1 lakh crore fund, 3% interest subvention",
+                howToApply: "Through banks and financial institutions",
+                website: "https://agriinfra.dac.gov.in/",
+                icon: "🏗️",
+                status: "Active"
+            },
+            {
+                id: 9,
+                name: "Modified Interest Subvention Scheme",
+                category: "loan",
+                state: "all",
+                description: "Interest subvention on short-term crop loans",
+                eligibility: "Farmers availing crop loans",
+                benefits: "2% interest subvention, additional 3% for prompt repayment",
+                howToApply: "Automatic benefit through banks",
+                website: "https://www.india.gov.in/",
+                icon: "📈",
+                status: "Active"
+            },
+            {
+                id: 10,
+                name: "National Mission for Sustainable Agriculture",
+                category: "training",
+                state: "all",
+                description: "Promotes sustainable agriculture practices",
+                eligibility: "All farmers",
+                benefits: "Training, technology adoption support",
+                howToApply: "Through state agriculture departments",
+                website: "https://nmsa.dac.gov.in/",
+                icon: "♻️",
+                status: "Active"
+            }
+        ];
+        
+        // Filter only active schemes
+        schemes = allSchemes.filter(scheme => scheme.status && scheme.status.toLowerCase() === 'active');
+        console.log(`Loaded ${schemes.length} active schemes from fallback data`);
+        
+        displaySchemes();
+        updateStats();
+    }
+
+        function displaySchemes(schemesToShow = schemes) {
+            const schemesList = document.getElementById('schemesList');
+            const schemeCount = document.getElementById('schemeCount');
+            
+            schemesList.innerHTML = '';
+            schemeCount.textContent = `${schemesToShow.length} schemes`;
+
+            schemesToShow.forEach((scheme, index) => {
+                const categoryColors = {
+                    subsidy: 'bg-blue-50 text-blue-700 border-blue-200',
+                    loan: 'bg-green-50 text-green-700 border-green-200',
+                    insurance: 'bg-purple-50 text-purple-700 border-purple-200',
+                    training: 'bg-orange-50 text-orange-700 border-orange-200',
+                    equipment: 'bg-pink-50 text-pink-700 border-pink-200'
+                };
+                
+                const colorClass = categoryColors[scheme.category] || 'bg-gray-50 text-gray-700 border-gray-200';
+                
+                const schemeCard = `
+                    <div class="bg-gradient-to-br from-orange-50 to-yellow-100 border-2 border-orange-200 rounded-2xl shadow-lg hover:shadow-2xl transition-all duration-300 cursor-pointer hover:border-orange-400 transform hover:-translate-y-1" 
+                         style="animation: fadeInUp 0.5s ease-out ${index * 0.1}s both;">
+                        <div class="p-6">
+                            <div class="flex items-start justify-between mb-4">
+                                <div class="text-5xl animate-bounce">${scheme.icon}</div>
+                                <span class="px-4 py-2 ${colorClass} rounded-full text-xs font-bold border-2">
+                                    ${scheme.category.toUpperCase()}
+                                </span>
+                            </div>
+                            <h3 class="text-xl font-bold text-gray-900 mb-3 line-clamp-2">${scheme.name}</h3>
+                            <p class="text-gray-600 mb-4 text-sm leading-relaxed">${scheme.description}</p>
+                            <div class="space-y-3 mb-4">
+                                <div class="bg-green-50 border-l-4 border-green-500 p-3 rounded">
+                                    <p class="text-xs text-gray-600 font-semibold mb-1">💰 Benefits:</p>
+                                    <p class="text-sm text-gray-800">${scheme.benefits}</p>
+                                </div>
+                                <div class="bg-blue-50 border-l-4 border-blue-500 p-3 rounded">
+                                    <p class="text-xs text-gray-600 font-semibold mb-1">✅ Eligibility:</p>
+                                    <p class="text-sm text-gray-800">${scheme.eligibility}</p>
+                                </div>
+                                ${scheme.helpline ? `
+                                <div class="bg-purple-50 border-l-4 border-purple-500 p-3 rounded">
+                                    <p class="text-xs text-gray-600 font-semibold mb-1">📞 Helpline:</p>
+                                    <p class="text-sm text-gray-800">${scheme.helpline}</p>
+                                </div>
+                                ` : ''}
+                            </div>
+                            <button onclick="window.open('${scheme.website}', '_blank')" class="w-full bg-gradient-to-r from-primary to-primary-dark text-white font-bold py-3 px-4 rounded-lg hover:shadow-xl transition-all transform hover:scale-105">
+                                🌐 Visit Official Website & Apply →
+                            </button>
+                        </div>
+                    </div>
+                `;
+                schemesList.innerHTML += schemeCard;
+            });
+        }
+        
+        function resetFilters() {
+            document.getElementById('categoryFilter').value = 'all';
+            document.getElementById('stateFilter').value = 'all';
+            displaySchemes(schemes);
+        }
+
+        function filterSchemes() {
+            const category = document.getElementById('categoryFilter').value;
+            const state = document.getElementById('stateFilter').value;
+
+            let filtered = schemes;
+
+            if (category !== 'all') {
+                filtered = filtered.filter(s => s.category === category);
+            }
+
+            if (state !== 'all') {
+                filtered = filtered.filter(s => s.state === 'all' || s.state === state);
+            }
+
+            displaySchemes(filtered);
+        }
+
+
+
+        // Load schemes immediately on page load
+        loadGovernmentSchemes();
+        
+        // Add CSS animations
+        const style = document.createElement('style');
+        style.textContent = `
+            @keyframes fadeInUp {
+                from {
+                    opacity: 0;
+                    transform: translateY(30px);
+                }
+                to {
+                    opacity: 1;
+                    transform: translateY(0);
+                }
+            }
+            .line-clamp-2 {
+                display: -webkit-box;
+                -webkit-line-clamp: 2;
+                -webkit-box-orient: vertical;
+                overflow: hidden;
+            }
+        `;
+        document.head.appendChild(style);
+    </script>
+
+    <!-- Include Footer with Real-Time Market Prices -->
+    <script>
+        fetch('footer.html')
+            .then(response => response.text())
+            .then(html => {
+                document.body.insertAdjacentHTML('beforeend', html);
+            });
+    </script>
+</body>
+</html>

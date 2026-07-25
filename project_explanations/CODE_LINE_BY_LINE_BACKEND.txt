@@ -1,0 +1,41 @@
+AGRIADVISOR - BACKEND CODE EXPLANATION (app_mysql.py)
+==================================================
+
+This guide breaks down the core logic of the backend server line-by-line.
+
+1. IMPORTS & INITIALIZATION (Lines 5-46)
+----------------------------------------
+- Lines 5-18: Standard Python libraries are imported. `smtplib` for emails, `bcrypt` for passwords, `jwt` for tokens, and `flask` for the web server.
+- Line 21-23: We import our database connection (`db`), models (like `User`, `Crop`), and configuration settings.
+- Line 26: `app = Flask(__name__, ...)` initializes the web application.
+- Line 36: `init_db(app)` connects the Flask app to the MySQL database.
+- Line 39-45: Config variables (SMTP settings, JWT secrets) are loaded into easy-to-use variables.
+
+2. EMAIL SERVICE (Lines 67-126)
+-------------------------------
+- Line 70-71: We define a Static Method `send_otp_email` to send verification codes.
+- Line 77-80: A `MIMEMultipart` object is created to hold both plain text and HTML versions of the email.
+- Line 82-111: The email bodies (text and beautiful HTML) are defined with the OTP code injected.
+- Line 117-120: We establish a secure connection using `smtplib`, log into the Gmail account, and send the email to the farmer.
+
+3. AUTHENTICATION SERVICE (Lines 127-150)
+-----------------------------------------
+- Line 131-132: `generate_otp` creates a 6-digit random number string.
+- Line 135-140: Uses `bcrypt` to hash passwords securely so they aren't stored as plain text.
+- Line 143-150: `generate_jwt` creates a "digital badge" (token) that the user carries. It expires in a few hours for security.
+
+4. USER REGISTRATION (Lines 309-367)
+------------------------------------
+- Line 313: `data = request.get_json()` catches the data sent from the registration form.
+- Line 323-327: Validates the email format using `validate_email`.
+- Line 333-339: Queries the database (`User.query.filter_by`) to ensure the email or username doesn't already exist.
+- Line 342-348: A new `User` object is created with a hashed version of the password.
+- Line 350-351: `db.session.add` prepares the user, and `.commit()` actually saves them to the MySQL database.
+- Line 356: A JWT token is immediately generated so the user is logged in automatically after signing up.
+
+5. USER LOGIN (Lines 369-412)
+-----------------------------
+- Line 381-383: The system looks for a user matching the provided username OR email.
+- Line 390: `AuthService.verify_password` checks if the typed password matches the secure hash in the database.
+- Line 396: `db.session.commit()` updates the "Last Login" timestamp in the database.
+- Line 401: A fresh JWT token is returned to the browser to authorize future requests.

@@ -1,0 +1,39 @@
+AGRIADVISOR - BACKEND EXPLANATION
+==============================
+
+The backend of AgriAdvisor is a robust RESTful API built with Python and Flask, serving as the "brain" of the application.
+
+1. CORE TECHNOLOGIES
+--------------------
+- Python 3.x: The primary programming language.
+- Flask: A lightweight WSGI web application framework used to build APIs.
+- SQLAlchemy: An Object-Relational Mapper (ORM) that communicates with the MySQL database.
+- JWT (JSON Web Tokens): Used for secure, stateless user authentication.
+- Bcrypt: Specialized for hashing and securing user passwords.
+
+2. ARCHITECTURE OVERVIEW
+------------------------
+The backend follows a modular approach:
+- app_mysql.py: The entry point containing 20+ API endpoints.
+- models.py: Defines the database structure (classes that map to SQL tables).
+- config.py: Manages environment variables and application settings.
+- database.py: Handles the connection and initialization of the MySQL database.
+
+3. SECURITY & AUTHENTICATION
+----------------------------
+- Protected Routes: Most endpoints (like crop management) require a valid JWT token in the header.
+- OTP Verification: A 6-digit code is generated and sent via SMTP (email) for registration and password resets.
+- Password Hashing: No plain-text passwords are ever stored. Bcrypt ensures even if the DB is leaked, passwords remain secure.
+
+4. API ENDPOINT CATEGORIES
+--------------------------
+- Authentication: Includes signup, login, logout, and token refresh logic.
+- Managed Services: Handling CRUD (Create, Read, Update, Delete) for crops and irrigation records.
+- External Integration:
+  - Fetches weather data via Open-Meteo.
+  - Fetches market prices from Government data sources.
+- Logic Helpers: `crop_recommendation_helper.py` calculates suggestions based on input soil/weather parameters.
+
+5. ERROR HANDLING
+-----------------
+The backend uses customized error handlers to return clean JSON responses (e.g., `{"success": false, "message": "Invalid credentials"}`) instead of messy 500 internal server errors.

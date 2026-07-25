@@ -1,0 +1,375 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Soil Analysis - AgriAdvisor</title>
+    
+    <!-- Favicon -->
+    <link rel="icon" href="data:image/svg+xml,<svg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 100 100%22><text y=%22.9em%22 font-size=%2290%22>🧪</text></svg>">
+    <link rel="apple-touch-icon" href="data:image/svg+xml,<svg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 100 100%22><text y=%22.9em%22 font-size=%2290%22>🧪</text></svg>">
+    
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <script src="language-json.js"></script>
+</head>
+<body class="min-h-screen bg-gradient-to-br from-amber-50 to-orange-50">
+    <!-- Navigation -->
+    <nav class="bg-white shadow-lg">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+            <div class="flex justify-between items-center h-16">
+                <div class="flex items-center space-x-4">
+                    <h1 class="text-2xl font-bold text-primary">🌾 AgriAdvisor</h1>
+                    <span class="text-gray-600">|</span>
+                    <span class="text-lg font-semibold text-gray-700">Soil Analysis</span>
+                    <span class="text-gray-400">|</span>
+                    <!-- Language Selector -->
+                    <select id="languageSelector" 
+                            class="bg-white px-3 py-1.5 rounded-lg border-2 border-gray-200 font-semibold text-gray-700 cursor-pointer hover:border-amber-600 transition-all text-sm">
+                        <option value="en">🇬🇧 English</option>
+                        <option value="hi">🇮🇳 हिंदी</option>
+                        <option value="gu">🇮🇳 ગુજરાતી</option>
+                    </select>
+                </div>
+                <div class="flex items-center space-x-4">
+                    <a href="dashboard_simple.html" class="text-primary hover:text-primary-dark font-semibold">← Back to Dashboard</a>
+                </div>
+            </div>
+        </div>
+    </nav>
+
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
+        <!-- Header -->
+        <div class="bg-gradient-to-r from-amber-600 to-orange-600 rounded-3xl shadow-2xl p-10 text-white mb-8">
+            <h2 class="text-5xl font-bold mb-2">🌍 Soil Analysis</h2>
+            <p class="text-xl opacity-90">Test your soil and get personalized recommendations</p>
+        </div>
+
+        <!-- Soil Test Form -->
+        <div class="bg-white rounded-2xl shadow-xl p-8 mb-8">
+            <h3 class="text-2xl font-bold text-gray-900 mb-6">Enter Soil Test Results</h3>
+            <form id="soilForm" class="grid md:grid-cols-2 gap-6">
+                <div>
+                    <label class="block text-gray-700 font-semibold mb-2">pH Level (0-14)</label>
+                    <input type="number" id="ph" step="0.1" min="0" max="14" required
+                           class="w-full px-4 py-3 border-2 border-gray-300 rounded-lg focus:border-primary outline-none">
+                    <p class="text-sm text-gray-500 mt-1">Ideal: 6.0-7.5</p>
+                </div>
+                <div>
+                    <label class="block text-gray-700 font-semibold mb-2">Nitrogen (N) - kg/ha</label>
+                    <input type="number" id="nitrogen" min="0" required
+                           class="w-full px-4 py-3 border-2 border-gray-300 rounded-lg focus:border-primary outline-none">
+                    <p class="text-sm text-gray-500 mt-1">Ideal: 200-300</p>
+                </div>
+                <div>
+                    <label class="block text-gray-700 font-semibold mb-2">Phosphorus (P) - kg/ha</label>
+                    <input type="number" id="phosphorus" min="0" required
+                           class="w-full px-4 py-3 border-2 border-gray-300 rounded-lg focus:border-primary outline-none">
+                    <p class="text-sm text-gray-500 mt-1">Ideal: 20-40</p>
+                </div>
+                <div>
+                    <label class="block text-gray-700 font-semibold mb-2">Potassium (K) - kg/ha</label>
+                    <input type="number" id="potassium" min="0" required
+                           class="w-full px-4 py-3 border-2 border-gray-300 rounded-lg focus:border-primary outline-none">
+                    <p class="text-sm text-gray-500 mt-1">Ideal: 150-250</p>
+                </div>
+                <div>
+                    <label class="block text-gray-700 font-semibold mb-2">Organic Matter (%)</label>
+                    <input type="number" id="organic" step="0.1" min="0" max="100" required
+                           class="w-full px-4 py-3 border-2 border-gray-300 rounded-lg focus:border-primary outline-none">
+                    <p class="text-sm text-gray-500 mt-1">Ideal: 3-5%</p>
+                </div>
+                <div>
+                    <label class="block text-gray-700 font-semibold mb-2">Soil Type</label>
+                    <select id="soilType" required
+                            class="w-full px-4 py-3 border-2 border-gray-300 rounded-lg focus:border-primary outline-none">
+                        <option value="">Select Type</option>
+                        <option value="clay">Clay</option>
+                        <option value="sandy">Sandy</option>
+                        <option value="loamy">Loamy</option>
+                        <option value="silty">Silty</option>
+                        <option value="peaty">Peaty</option>
+                    </select>
+                </div>
+                <div class="md:col-span-2">
+                    <button type="submit" class="w-full bg-gradient-to-r from-primary to-primary-dark text-white font-bold py-4 px-8 rounded-lg hover:shadow-lg transition-all">
+                        🔬 Analyze Soil
+                    </button>
+                </div>
+            </form>
+        </div>
+
+        <!-- Results Section -->
+        <div id="results" class="hidden space-y-8">
+            <!-- Nutrient Chart -->
+            <div class="bg-white rounded-2xl shadow-xl p-8">
+                <h3 class="text-2xl font-bold text-gray-900 mb-6">Nutrient Levels</h3>
+                <canvas id="nutrientChart"></canvas>
+            </div>
+
+            <!-- Soil Health Score -->
+            <div class="bg-white rounded-2xl shadow-xl p-8">
+                <h3 class="text-2xl font-bold text-gray-900 mb-6">Soil Health Score</h3>
+                <div class="flex items-center justify-center">
+                    <div class="relative w-48 h-48">
+                        <svg class="transform -rotate-90 w-48 h-48">
+                            <circle cx="96" cy="96" r="80" stroke="#e5e7eb" stroke-width="16" fill="none"/>
+                            <circle id="scoreCircle" cx="96" cy="96" r="80" stroke="#4CAF50" stroke-width="16" fill="none"
+                                    stroke-dasharray="502" stroke-dashoffset="502" class="transition-all duration-1000"/>
+                        </svg>
+                        <div class="absolute inset-0 flex items-center justify-center flex-col">
+                            <span id="scoreValue" class="text-5xl font-bold text-gray-900">0</span>
+                            <span class="text-gray-600">/ 100</span>
+                        </div>
+                    </div>
+                </div>
+                <div id="scoreDesc" class="text-center mt-6 text-xl font-semibold"></div>
+            </div>
+
+            <!-- Recommendations -->
+            <div class="bg-white rounded-2xl shadow-xl p-8">
+                <h3 class="text-2xl font-bold text-gray-900 mb-6">📋 Recommendations</h3>
+                <div id="recommendations" class="space-y-4"></div>
+            </div>
+
+            <!-- Suitable Crops -->
+            <div class="bg-white rounded-2xl shadow-xl p-8">
+                <h3 class="text-2xl font-bold text-gray-900 mb-6">🌾 Suitable Crops</h3>
+                <div id="suitableCrops" class="grid md:grid-cols-3 gap-4"></div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        const token = localStorage.getItem('authToken');
+        if (!token) window.location.href = 'index.html';
+
+        document.getElementById('soilForm').addEventListener('submit', function(e) {
+            e.preventDefault();
+            analyzeSoil();
+        });
+
+        function analyzeSoil() {
+            const data = {
+                ph: parseFloat(document.getElementById('ph').value),
+                nitrogen: parseFloat(document.getElementById('nitrogen').value),
+                phosphorus: parseFloat(document.getElementById('phosphorus').value),
+                potassium: parseFloat(document.getElementById('potassium').value),
+                organic: parseFloat(document.getElementById('organic').value),
+                soilType: document.getElementById('soilType').value
+            };
+
+            // Calculate soil health score
+            const score = calculateHealthScore(data);
+            
+            // Show results
+            document.getElementById('results').classList.remove('hidden');
+            document.getElementById('results').scrollIntoView({ behavior: 'smooth' });
+            
+            // Display score
+            displayScore(score);
+            
+            // Display nutrient chart
+            displayNutrientChart(data);
+            
+            // Generate recommendations
+            generateRecommendations(data, score);
+            
+            // Show suitable crops
+            showSuitableCrops(data);
+        }
+
+        function calculateHealthScore(data) {
+            let score = 0;
+            
+            // pH score (0-25 points)
+            if (data.ph >= 6.0 && data.ph <= 7.5) score += 25;
+            else if (data.ph >= 5.5 && data.ph <= 8.0) score += 15;
+            else score += 5;
+            
+            // Nitrogen score (0-25 points)
+            if (data.nitrogen >= 200 && data.nitrogen <= 300) score += 25;
+            else if (data.nitrogen >= 150 && data.nitrogen <= 350) score += 15;
+            else score += 5;
+            
+            // Phosphorus score (0-20 points)
+            if (data.phosphorus >= 20 && data.phosphorus <= 40) score += 20;
+            else if (data.phosphorus >= 15 && data.phosphorus <= 50) score += 12;
+            else score += 4;
+            
+            // Potassium score (0-20 points)
+            if (data.potassium >= 150 && data.potassium <= 250) score += 20;
+            else if (data.potassium >= 100 && data.potassium <= 300) score += 12;
+            else score += 4;
+            
+            // Organic matter score (0-10 points)
+            if (data.organic >= 3 && data.organic <= 5) score += 10;
+            else if (data.organic >= 2 && data.organic <= 6) score += 6;
+            else score += 2;
+            
+            return Math.round(score);
+        }
+
+        function displayScore(score) {
+            const circle = document.getElementById('scoreCircle');
+            const value = document.getElementById('scoreValue');
+            const desc = document.getElementById('scoreDesc');
+            
+            const circumference = 502;
+            const offset = circumference - (score / 100) * circumference;
+            
+            setTimeout(() => {
+                circle.style.strokeDashoffset = offset;
+                let current = 0;
+                const interval = setInterval(() => {
+                    if (current >= score) {
+                        clearInterval(interval);
+                    } else {
+                        current++;
+                        value.textContent = current;
+                    }
+                }, 20);
+            }, 100);
+            
+            if (score >= 80) {
+                desc.textContent = '🌟 Excellent Soil Health';
+                desc.className = 'text-center mt-6 text-xl font-semibold text-green-600';
+                circle.setAttribute('stroke', '#4CAF50');
+            } else if (score >= 60) {
+                desc.textContent = '✅ Good Soil Health';
+                desc.className = 'text-center mt-6 text-xl font-semibold text-blue-600';
+                circle.setAttribute('stroke', '#2196F3');
+            } else if (score >= 40) {
+                desc.textContent = '⚠️ Fair Soil Health';
+                desc.className = 'text-center mt-6 text-xl font-semibold text-yellow-600';
+                circle.setAttribute('stroke', '#FFC107');
+            } else {
+                desc.textContent = '❌ Poor Soil Health';
+                desc.className = 'text-center mt-6 text-xl font-semibold text-red-600';
+                circle.setAttribute('stroke', '#F44336');
+            }
+        }
+
+        function displayNutrientChart(data) {
+            const ctx = document.getElementById('nutrientChart').getContext('2d');
+            
+            if (window.nutrientChart) {
+                window.nutrientChart.destroy();
+            }
+            
+            window.nutrientChart = new Chart(ctx, {
+                type: 'bar',
+                data: {
+                    labels: ['pH', 'Nitrogen', 'Phosphorus', 'Potassium', 'Organic Matter'],
+                    datasets: [{
+                        label: 'Current Level',
+                        data: [data.ph * 10, data.nitrogen / 3, data.phosphorus, data.potassium / 2, data.organic * 10],
+                        backgroundColor: ['#FF6384', '#36A2EB', '#FFCE56', '#4BC0C0', '#9966FF']
+                    }, {
+                        label: 'Ideal Level',
+                        data: [67.5, 250 / 3, 30, 200 / 2, 40],
+                        backgroundColor: 'rgba(76, 175, 80, 0.3)',
+                        borderColor: '#4CAF50',
+                        borderWidth: 2
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    scales: {
+                        y: {
+                            beginAtZero: true
+                        }
+                    }
+                }
+            });
+        }
+
+        function generateRecommendations(data, score) {
+            const recs = [];
+            
+            if (data.ph < 6.0) {
+                recs.push({ icon: '🔴', title: 'pH Too Low (Acidic)', desc: 'Add lime (calcium carbonate) at 2-3 tons/hectare to raise pH. Apply in split doses.' });
+            } else if (data.ph > 7.5) {
+                recs.push({ icon: '🔵', title: 'pH Too High (Alkaline)', desc: 'Add sulfur or gypsum at 500-1000 kg/hectare. Use acidic fertilizers like ammonium sulfate.' });
+            }
+            
+            if (data.nitrogen < 200) {
+                recs.push({ icon: '🟢', title: 'Low Nitrogen', desc: 'Apply urea (46% N) at 200-250 kg/hectare or use organic manure. Split application recommended.' });
+            }
+            
+            if (data.phosphorus < 20) {
+                recs.push({ icon: '🟡', title: 'Low Phosphorus', desc: 'Apply DAP (18-46-0) at 150-200 kg/hectare or single super phosphate. Apply before planting.' });
+            }
+            
+            if (data.potassium < 150) {
+                recs.push({ icon: '🟣', title: 'Low Potassium', desc: 'Apply muriate of potash (MOP) at 100-150 kg/hectare. Essential for fruit quality.' });
+            }
+            
+            if (data.organic < 3) {
+                recs.push({ icon: '🟤', title: 'Low Organic Matter', desc: 'Add compost or farmyard manure at 10-15 tons/hectare. Improves soil structure and water retention.' });
+            }
+            
+            if (score >= 80) {
+                recs.push({ icon: '✅', title: 'Excellent Soil!', desc: 'Maintain current practices. Regular testing recommended every 6 months.' });
+            }
+            
+            const recsHTML = recs.map(rec => `
+                <div class="bg-gray-50 border-l-4 border-primary p-4 rounded-lg">
+                    <div class="flex items-start">
+                        <div class="text-3xl mr-4">${rec.icon}</div>
+                        <div>
+                            <h4 class="font-bold text-lg text-gray-900 mb-1">${rec.title}</h4>
+                            <p class="text-gray-700">${rec.desc}</p>
+                        </div>
+                    </div>
+                </div>
+            `).join('');
+            
+            document.getElementById('recommendations').innerHTML = recsHTML;
+        }
+
+        function showSuitableCrops(data) {
+            const crops = [];
+            
+            // Based on pH
+            if (data.ph >= 6.0 && data.ph <= 7.5) {
+                crops.push({ name: 'Wheat', icon: '🌾', reason: 'Ideal pH range' });
+                crops.push({ name: 'Rice', icon: '🍚', reason: 'Good pH for paddy' });
+                crops.push({ name: 'Corn', icon: '🌽', reason: 'Optimal conditions' });
+            }
+            
+            // Based on soil type
+            if (data.soilType === 'loamy') {
+                crops.push({ name: 'Tomato', icon: '🍅', reason: 'Loves loamy soil' });
+                crops.push({ name: 'Potato', icon: '🥔', reason: 'Best in loamy soil' });
+            } else if (data.soilType === 'clay') {
+                crops.push({ name: 'Cabbage', icon: '🥬', reason: 'Thrives in clay' });
+            } else if (data.soilType === 'sandy') {
+                crops.push({ name: 'Carrot', icon: '🥕', reason: 'Prefers sandy soil' });
+                crops.push({ name: 'Peanut', icon: '🥜', reason: 'Good for sandy soil' });
+            }
+            
+            // Based on nutrients
+            if (data.nitrogen >= 200) {
+                crops.push({ name: 'Sugarcane', icon: '🎋', reason: 'High N requirement' });
+            }
+            
+            const cropsHTML = crops.slice(0, 6).map(crop => `
+                <div class="bg-gradient-to-br from-green-50 to-green-100 rounded-xl p-6 text-center hover:shadow-lg transition-all">
+                    <div class="text-5xl mb-3">${crop.icon}</div>
+                    <div class="font-bold text-lg text-gray-900">${crop.name}</div>
+                    <div class="text-sm text-gray-600 mt-2">${crop.reason}</div>
+                </div>
+            `).join('');
+            
+            document.getElementById('suitableCrops').innerHTML = cropsHTML;
+        }
+    </script>
+
+    <script>
+        fetch('footer.html')
+            .then(response => response.text())
+            .then(html => document.body.insertAdjacentHTML('beforeend', html));
+    </script>
+</body>
+</html>

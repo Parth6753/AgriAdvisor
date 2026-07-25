@@ -1,0 +1,248 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>AgriAdvisor - Features</title>
+    
+    <!-- Favicon -->
+    <link rel="icon" href="data:image/svg+xml,<svg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 100 100%22><text y=%22.9em%22 font-size=%2290%22>⭐</text></svg>">
+    <link rel="apple-touch-icon" href="data:image/svg+xml,<svg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 100 100%22><text y=%22.9em%22 font-size=%2290%22>⭐</text></svg>">
+    
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="language-json.js"></script>
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    colors: {
+                        primary: '#4CAF50',
+                        'primary-dark': '#45a049',
+                    }
+                }
+            }
+        }
+    </script>
+</head>
+<body class="min-h-screen bg-gradient-to-br from-green-50 to-blue-50">
+    <!-- Navigation -->
+    <nav class="bg-white shadow-lg">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+            <div class="flex justify-between items-center h-16">
+                <div class="flex items-center space-x-4">
+                    <h1 class="text-2xl font-bold text-primary">🌾 AgriAdvisor</h1>
+                    <span class="text-gray-400">|</span>
+                    <!-- Language Selector -->
+                    <select id="languageSelector" 
+                            class="bg-white px-3 py-1.5 rounded-lg border-2 border-gray-200 font-semibold text-gray-700 cursor-pointer hover:border-primary transition-all text-sm">
+                        <option value="en">🇬🇧 English</option>
+                        <option value="hi">🇮🇳 हिंदी</option>
+                        <option value="gu">🇮🇳 ગુજરાતી</option>
+                    </select>
+                </div>
+                <div class="flex items-center space-x-4">
+                    <span id="userGreeting" class="text-gray-700 font-medium"></span>
+                    <a href="dashboard_simple.html" class="text-primary hover:text-primary-dark font-semibold" data-translate="dashboard">Dashboard</a>
+                    <button onclick="logout()" class="bg-red-500 hover:bg-red-600 text-white px-4 py-2 rounded-lg transition-all" data-translate="logout">
+                        Logout
+                    </button>
+                </div>
+            </div>
+        </div>
+    </nav>
+
+    <!-- Hero Section -->
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-12">
+        <div class="text-center mb-12">
+            <h2 class="text-4xl font-bold text-gray-900 mb-4" data-translate="quickAccess">Quick Access to Features</h2>
+            <p class="text-xl text-gray-600">Empowering agriculture with smart agricultural solutions - 7 working features</p>
+        </div>
+
+        <!-- Features Grid -->
+        <div class="grid md:grid-cols-2 lg:grid-cols-3 gap-8 mb-12">
+            <!-- Feature 1: Crop Management -->
+            <div class="bg-white rounded-2xl shadow-xl p-8 hover:shadow-2xl transition-all duration-300 transform hover:-translate-y-2 cursor-pointer" onclick="window.location.href='crop_management.html'">
+                <div class="text-5xl mb-4">🌱</div>
+                <h3 class="text-2xl font-bold text-gray-900 mb-3" data-translate="cropManagement">Crop Management</h3>
+                <p class="text-gray-600 mb-4" data-translate="cropDesc">Track and manage your crops with intelligent monitoring systems. Get real-time insights on crop health and growth stages.</p>
+                <ul class="space-y-2 text-sm text-gray-700">
+                    <li class="flex items-center">
+                        <span class="text-primary mr-2">✓</span> Crop health monitoring
+                    </li>
+                    <li class="flex items-center">
+                        <span class="text-primary mr-2">✓</span> Growth stage tracking
+                    </li>
+                    <li class="flex items-center">
+                        <span class="text-primary mr-2">✓</span> Yield predictions
+                    </li>
+                </ul>
+                <div class="mt-4 text-primary font-semibold">Click to open →</div>
+            </div>
+
+            <!-- Feature 2: Market Prices -->
+            <div class="bg-white rounded-2xl shadow-xl p-8 hover:shadow-2xl transition-all duration-300 transform hover:-translate-y-2 cursor-pointer" onclick="window.location.href='market_prices.html'">
+                <div class="text-5xl mb-4">💰</div>
+                <h3 class="text-2xl font-bold text-gray-900 mb-3" data-translate="marketPrices">Market Prices</h3>
+                <p class="text-gray-600 mb-4" data-translate="marketDesc">Live commodity prices</p>
+                <ul class="space-y-2 text-sm text-gray-700">
+                    <li class="flex items-center">
+                        <span class="text-primary mr-2">✓</span> Live market rates
+                    </li>
+                    <li class="flex items-center">
+                        <span class="text-primary mr-2">✓</span> Price trends
+                    </li>
+                    <li class="flex items-center">
+                        <span class="text-primary mr-2">✓</span> Best selling time
+                    </li>
+                </ul>
+                <div class="mt-4 text-primary font-semibold">Click to open →</div>
+            </div>
+
+            <!-- Feature 3: Irrigation Management -->
+            <div class="bg-white rounded-2xl shadow-xl p-8 hover:shadow-2xl transition-all duration-300 transform hover:-translate-y-2 cursor-pointer" onclick="window.location.href='irrigation_management.html'">
+                <div class="text-5xl mb-4">💧</div>
+                <h3 class="text-2xl font-bold text-gray-900 mb-3" data-translate="irrigationManagement">Irrigation Management</h3>
+                <p class="text-gray-600 mb-4" data-translate="irrigationDesc">Water usage tracking</p>
+                <ul class="space-y-2 text-sm text-gray-700">
+                    <li class="flex items-center">
+                        <span class="text-primary mr-2">✓</span> Water usage tracking
+                    </li>
+                    <li class="flex items-center">
+                        <span class="text-primary mr-2">✓</span> Automated scheduling
+                    </li>
+                    <li class="flex items-center">
+                        <span class="text-primary mr-2">✓</span> Efficiency reports
+                    </li>
+                </ul>
+                <div class="mt-4 text-primary font-semibold">Click to open →</div>
+            </div>
+
+            <!-- Feature 4: Farm Analytics -->
+            <div class="bg-white rounded-2xl shadow-xl p-8 hover:shadow-2xl transition-all duration-300 transform hover:-translate-y-2 cursor-pointer" onclick="window.location.href='farm_analytics.html'">
+                <div class="text-5xl mb-4">📊</div>
+                <h3 class="text-2xl font-bold text-gray-900 mb-3" data-translate="farmAnalytics">Farm Analytics</h3>
+                <p class="text-gray-600 mb-4" data-translate="analyticsDesc">Performance insights</p>
+                <ul class="space-y-2 text-sm text-gray-700">
+                    <li class="flex items-center">
+                        <span class="text-primary mr-2">✓</span> Performance metrics
+                    </li>
+                    <li class="flex items-center">
+                        <span class="text-primary mr-2">✓</span> Cost analysis
+                    </li>
+                    <li class="flex items-center">
+                        <span class="text-primary mr-2">✓</span> Profit tracking
+                    </li>
+                </ul>
+                <div class="mt-4 text-primary font-semibold">Click to open →</div>
+            </div>
+
+            <!-- Feature 5: Government Schemes -->
+            <div class="bg-white rounded-2xl shadow-xl p-8 hover:shadow-2xl transition-all duration-300 transform hover:-translate-y-2 cursor-pointer" onclick="window.location.href='government_schemes.html'">
+                <div class="text-5xl mb-4">🏛️</div>
+                <h3 class="text-2xl font-bold text-gray-900 mb-3" data-translate="governmentSchemes">Government Schemes</h3>
+                <p class="text-gray-600 mb-4" data-translate="schemesDesc">Agricultural subsidies</p>
+                <ul class="space-y-2 text-sm text-gray-700">
+                    <li class="flex items-center">
+                        <span class="text-primary mr-2">✓</span> PM-KISAN & subsidies
+                    </li>
+                    <li class="flex items-center">
+                        <span class="text-primary mr-2">✓</span> Crop insurance schemes
+                    </li>
+                    <li class="flex items-center">
+                        <span class="text-primary mr-2">✓</span> Loan facilities
+                    </li>
+                </ul>
+                <div class="mt-4 text-primary font-semibold">Click to open →</div>
+            </div>
+
+            <!-- Feature 6: Crop Recommendation -->
+            <div class="bg-white rounded-2xl shadow-xl p-8 hover:shadow-2xl transition-all duration-300 transform hover:-translate-y-2 cursor-pointer" onclick="window.location.href='crop_recommendation.html'">
+                <div class="text-5xl mb-4">🌱</div>
+                <h3 class="text-2xl font-bold text-gray-900 mb-3">Crop Recommendation</h3>
+                <p class="text-gray-600 mb-4">Smart crop suggestions</p>
+                <ul class="space-y-2 text-sm text-gray-700">
+                    <li class="flex items-center">
+                        <span class="text-primary mr-2">✓</span> Soil-based recommendations
+                    </li>
+                    <li class="flex items-center">
+                        <span class="text-primary mr-2">✓</span> Weather analysis
+                    </li>
+                    <li class="flex items-center">
+                        <span class="text-primary mr-2">✓</span> Profit predictions
+                    </li>
+                </ul>
+                <div class="mt-4 text-primary font-semibold">Click to open →</div>
+            </div>
+        </div>
+
+        <!-- Call to Action -->
+        <div class="bg-gradient-to-r from-primary to-primary-dark rounded-2xl shadow-2xl p-12 text-center text-white">
+            <h3 class="text-3xl font-bold mb-4">Ready to Transform Your Farming?</h3>
+            <p class="text-xl mb-8 opacity-90">Start using these working features today and boost your agricultural productivity!</p>
+            <div class="flex justify-center space-x-4">
+                <a href="dashboard_simple.html" class="bg-white text-primary px-8 py-3 rounded-lg font-bold hover:bg-gray-100 transition-all">
+                    Go to Dashboard
+                </a>
+                <button onclick="showComingSoon()" class="bg-primary-dark text-white px-8 py-3 rounded-lg font-bold hover:bg-green-700 transition-all border-2 border-white">
+                    Explore Features
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Footer -->
+    <footer class="bg-gray-900 text-white py-8 mt-12">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 text-center">
+            <p class="text-lg mb-2">🌾 AgriAdvisor - Smart Farming Solutions</p>
+            <p class="text-gray-400 text-sm">Empowering agriculture with technology since 2024</p>
+        </div>
+    </footer>
+
+    <script>
+        // Check authentication
+        const token = localStorage.getItem('authToken');
+        const user = JSON.parse(localStorage.getItem('user') || '{}');
+
+        if (!token) {
+            window.location.href = 'index.html';
+        }
+
+        // Display user greeting
+        if (user.username) {
+            document.getElementById('userGreeting').textContent = `Hello, ${user.username}!`;
+        }
+
+        function logout() {
+            localStorage.removeItem('authToken');
+            localStorage.removeItem('user');
+            window.location.href = 'index.html';
+        }
+
+        function showComingSoon() {
+            alert('🚀 More features coming soon! Stay tuned for updates.');
+        }
+
+        // Add animation on scroll
+        const observerOptions = {
+            threshold: 0.1,
+            rootMargin: '0px 0px -50px 0px'
+        };
+
+        const observer = new IntersectionObserver((entries) => {
+            entries.forEach(entry => {
+                if (entry.isIntersecting) {
+                    entry.target.style.opacity = '1';
+                    entry.target.style.transform = 'translateY(0)';
+                }
+            });
+        }, observerOptions);
+
+        document.querySelectorAll('.bg-white').forEach(el => {
+            el.style.opacity = '0';
+            el.style.transform = 'translateY(20px)';
+            el.style.transition = 'all 0.6s ease-out';
+            observer.observe(el);
+        });
+    </script>
+</body>
+</html>

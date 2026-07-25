@@ -1,0 +1,952 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Farm Analytics - AgriAdvisor</title>
+    
+    <!-- Favicon -->
+    <link rel="icon" href="data:image/svg+xml,<svg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 100 100%22><text y=%22.9em%22 font-size=%2290%22>📈</text></svg>">
+    <link rel="apple-touch-icon" href="data:image/svg+xml,<svg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 100 100%22><text y=%22.9em%22 font-size=%2290%22>📈</text></svg>">
+    
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf-autotable/3.5.29/jspdf.plugin.autotable.min.js"></script>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <script src="language-json.js"></script>
+    <script src="toast-notifications.js"></script>
+    <style>
+        .lang-btn {
+            width: 36px;
+            height: 36px;
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            background: rgba(255, 255, 255, 0.8);
+            border: 2px solid #e5e7eb;
+            cursor: pointer;
+            transition: all 0.3s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+            position: relative;
+            font-size: 0.75rem;
+            font-weight: 700;
+            color: #374151;
+        }
+
+        .lang-btn:hover {
+            transform: scale(1.1) translateY(-2px);
+            border-color: #10b981;
+            background: white;
+        }
+
+        .lang-btn.active {
+            background: #ecfdf5;
+            border-color: #10b981;
+            color: #047857;
+            box-shadow: 0 0 10px rgba(16, 185, 129, 0.2);
+        }
+
+        .lang-tooltip {
+            position: absolute;
+            bottom: -30px;
+            left: 50%;
+            transform: translateX(-50%) translateY(10px);
+            background: rgba(0, 0, 0, 0.8);
+            color: white;
+            padding: 4px 8px;
+            border-radius: 4px;
+            font-size: 0.7rem;
+            opacity: 0;
+            pointer-events: none;
+            transition: all 0.3s ease;
+            white-space: nowrap;
+            z-index: 50;
+        }
+
+        .lang-btn:hover .lang-tooltip {
+            opacity: 1;
+            transform: translateX(-50%) translateY(0);
+        }
+    </style>
+</head>
+<body class="min-h-screen bg-gradient-to-br from-green-50 via-emerald-50 to-teal-50">
+    <!-- Navigation -->
+    <nav class="bg-white shadow-lg">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+            <div class="flex justify-between items-center h-16">
+                <div class="flex items-center space-x-4">
+                    <h1 class="text-2xl font-bold text-primary">🌾 AgriAdvisor</h1>
+                    <span class="text-gray-600">|</span>
+                    <span class="text-lg font-semibold text-gray-700">Farm Analytics</span>
+                    <span class="text-gray-400">|</span>
+                    <div class="flex items-center space-x-2 bg-gray-50 px-3 py-1.5 rounded-full border-2 border-gray-100">
+                        <button onclick="changeLanguage('en')" class="lang-btn group" id="lang-en" title="English">
+                            EN
+                            <span class="lang-tooltip">English</span>
+                        </button>
+                        <button onclick="changeLanguage('hi')" class="lang-btn group" id="lang-hi" title="Hindi">
+                            हिं
+                            <span class="lang-tooltip">Hindi</span>
+                        </button>
+                        <button onclick="changeLanguage('gu')" class="lang-btn group" id="lang-gu" title="Gujarati">
+                            ગુ
+                            <span class="lang-tooltip">Gujarati</span>
+                        </button>
+                    </div>
+                </div>
+                <div class="flex items-center space-x-4">
+                    <a href="dashboard_simple.html" class="text-green-600 hover:text-green-700 font-semibold">← Back to Dashboard</a>
+                </div>
+            </div>
+        </div>
+    </nav>
+
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
+        <!-- Header -->
+        <div class="bg-gradient-to-r from-green-600 via-emerald-600 to-teal-600 rounded-3xl shadow-2xl p-10 text-white mb-8">
+            <h2 class="text-5xl font-bold mb-2">
+                <span data-translate="farmAnalytics">📊 Farm Analytics</span>
+            </h2>
+            <p class="text-xl opacity-90" data-translate="trackPerformance">Track your farm's performance and profitability</p>
+        </div>
+
+        <!-- Key Metrics -->
+        <div class="grid md:grid-cols-4 gap-6 mb-8">
+            <div class="bg-gradient-to-br from-green-500/10 to-green-600/20 backdrop-blur-sm border-2 border-green-400/30 rounded-2xl shadow-xl p-6">
+                <div class="text-3xl mb-2">💰</div>
+                <div class="text-sm text-green-700 font-semibold" data-translate="totalRevenue">Total Revenue</div>
+                <div id="totalRevenue" class="text-3xl font-bold text-green-600">₹0</div>
+                <div class="text-xs text-gray-600 mt-1" data-translate="thisSeason">This season</div>
+            </div>
+            <div class="bg-gradient-to-br from-red-500/10 to-red-600/20 backdrop-blur-sm border-2 border-red-400/30 rounded-2xl shadow-xl p-6">
+                <div class="text-3xl mb-2">💸</div>
+                <div class="text-sm text-red-700 font-semibold" data-translate="totalExpenses">Total Expenses</div>
+                <div id="totalExpenses" class="text-3xl font-bold text-red-600">₹0</div>
+                <div class="text-xs text-gray-600 mt-1" data-translate="thisSeason">This season</div>
+            </div>
+            <div class="bg-gradient-to-br from-blue-500/10 to-blue-600/20 backdrop-blur-sm border-2 border-blue-400/30 rounded-2xl shadow-xl p-6">
+                <div class="text-3xl mb-2">📈</div>
+                <div class="text-sm text-blue-700 font-semibold" data-translate="netProfit">Net Profit</div>
+                <div id="netProfit" class="text-3xl font-bold text-blue-600">₹0</div>
+                <div class="text-xs text-gray-600 mt-1" data-translate="revenueMinusExpenses">Revenue - Expenses</div>
+            </div>
+            <div class="bg-gradient-to-br from-emerald-500/10 to-emerald-600/20 backdrop-blur-sm border-2 border-emerald-400/30 rounded-2xl shadow-xl p-6">
+                <div class="text-3xl mb-2">📊</div>
+                <div class="text-sm text-emerald-700 font-semibold" data-translate="roi">ROI</div>
+                <div id="roi" class="text-3xl font-bold text-emerald-600">0%</div>
+                <div class="text-xs text-gray-600 mt-1" data-translate="returnOnInvestment">Return on Investment</div>
+            </div>
+        </div>
+
+        <!-- Sync Notice -->
+        <div class="bg-blue-50 border-2 border-blue-200 rounded-xl p-6 mb-8">
+            <div class="flex items-center justify-between">
+                <div class="flex items-center gap-4">
+                    <div class="text-3xl">🤖</div>
+                    <div>
+                        <h3 class="text-lg font-bold text-blue-900" data-translate="autoSyncEnabled">Auto-Sync Enabled</h3>
+                        <p class="text-sm text-blue-700" data-translate="autoSyncDesc">Analytics automatically sync from your crops and irrigation records</p>
+                    </div>
+                </div>
+                <button onclick="refreshData()" class="bg-blue-500 hover:bg-blue-600 text-white font-bold py-3 px-6 rounded-lg transition-all">
+                    <span data-translate="refreshData">🔄 Refresh Data</span>
+                </button>
+            </div>
+        </div>
+
+        <!-- Add Transaction -->
+        <div class="bg-gradient-to-br from-green-50 to-emerald-100 border-2 border-green-300 rounded-2xl shadow-xl p-8 mb-8">
+            <h3 class="text-2xl font-bold text-gray-900 mb-6" data-translate="addTransaction">➕ Add Transaction</h3>
+            <form id="transactionForm" class="grid md:grid-cols-4 gap-6">
+                <div>
+                    <label class="block text-gray-700 font-semibold mb-2" data-translate="type">Type</label>
+                    <select id="type" required
+                            class="w-full px-4 py-3 border-2 border-gray-300 rounded-lg focus:border-primary outline-none">
+                        <option value="income" data-translate="income">💰 Income</option>
+                        <option value="expense" data-translate="expense">💸 Expense</option>
+                    </select>
+                </div>
+                <div>
+                    <label class="block text-gray-700 font-semibold mb-2" data-translate="category">Category</label>
+                    <select id="category" required
+                            class="w-full px-4 py-3 border-2 border-gray-300 rounded-lg focus:border-primary outline-none">
+                        <option value="" data-translate="selectCategory">Select Category</option>
+                        <optgroup label="Income">
+                            <option value="Crop Sale" data-translate="cropSale">Crop Sale</option>
+                            <option value="Subsidy" data-translate="subsidy">Government Subsidy</option>
+                            <option value="Other Income" data-translate="otherIncome">Other Income</option>
+                        </optgroup>
+                        <optgroup label="Expenses">
+                            <option value="Seeds" data-translate="seeds">Seeds</option>
+                            <option value="Fertilizer" data-translate="fertilizer">Fertilizer</option>
+                            <option value="Pesticides" data-translate="pesticides">Pesticides</option>
+                            <option value="Labor" data-translate="labor">Labor</option>
+                            <option value="Equipment" data-translate="equipment">Equipment</option>
+                            <option value="Water" data-translate="water">Water/Irrigation</option>
+                            <option value="Other Expense" data-translate="otherExpense">Other Expense</option>
+                        </optgroup>
+                    </select>
+                </div>
+                <div>
+                    <label class="block text-gray-700 font-semibold mb-2" data-translate="amount">Amount (₹)</label>
+                    <input type="number" id="amount" min="0" required
+                           class="w-full px-4 py-3 border-2 border-gray-300 rounded-lg focus:border-primary outline-none">
+                </div>
+                <div>
+                    <label class="block text-gray-700 font-semibold mb-2" data-translate="date">Date</label>
+                    <input type="date" id="transactionDate" required
+                           class="w-full px-4 py-3 border-2 border-gray-300 rounded-lg focus:border-primary outline-none">
+                </div>
+                <div class="md:col-span-3">
+                    <label class="block text-gray-700 font-semibold mb-2" data-translate="description">Description</label>
+                    <input type="text" id="description" required
+                           class="w-full px-4 py-3 border-2 border-gray-300 rounded-lg focus:border-primary outline-none">
+                </div>
+                <div class="flex items-end">
+                    <button type="submit" class="w-full bg-gradient-to-r from-green-600 to-emerald-600 text-white font-bold py-3 px-6 rounded-lg hover:shadow-lg transition-all">
+                        <span data-translate="add">➕ Add</span>
+                    </button>
+                </div>
+            </form>
+        </div>
+
+        <!-- Charts -->
+        <div class="mb-8">
+            <!-- Income vs Expenses -->
+            <div class="bg-gradient-to-br from-teal-50 to-emerald-100 border-2 border-teal-300 rounded-2xl shadow-xl p-8">
+                <h3 class="text-2xl font-bold text-gray-900 mb-6" data-translate="incomeVsExpenses">Income vs Expenses</h3>
+                <canvas id="incomeExpenseChart"></canvas>
+            </div>
+        </div>
+
+        <div class="bg-gradient-to-br from-purple-50 to-indigo-100 border-2 border-purple-300 rounded-2xl shadow-xl p-8 mb-8">
+            <h3 class="text-2xl font-bold text-gray-900 mb-6" data-translate="monthlyProfitTrend">Monthly Profit Trend</h3>
+            <div class="h-[250px] w-full">
+                <canvas id="monthlyTrendChart"></canvas>
+            </div>
+        </div>
+
+        <!-- Transaction History -->
+        <div class="bg-gradient-to-br from-emerald-50 to-green-100 border-2 border-emerald-300 rounded-2xl shadow-xl p-8">
+            <div class="flex justify-between items-center mb-6">
+                <h3 class="text-2xl font-bold text-gray-900" data-translate="transactionHistory">Transaction History</h3>
+                <button onclick="exportData()" class="bg-red-500 hover:bg-red-600 text-white font-bold py-2 px-6 rounded-lg transition-all shadow-lg hover:scale-105 flex items-center gap-2">
+                    📄 <span data-translate="exportPDF">Export PDF</span>
+                </button>
+            </div>
+            <div id="transactionHistory" class="space-y-4">
+                <p class="text-gray-500 text-center py-8" data-translate="noTransactions">No transactions yet. Add your first transaction above!</p>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        const token = localStorage.getItem('authToken');
+        if (!token) window.location.href = 'index.html';
+
+        // Get current user for per-user storage
+        function getCurrentUser() {
+            const userStr = localStorage.getItem('user');
+            if (!userStr) {
+                window.location.href = 'index.html';
+                return null;
+            }
+            return JSON.parse(userStr);
+        }
+
+        // Get user-specific transactions key
+        function getUserTransactionsKey() {
+            const user = getCurrentUser();
+            if (!user) return 'farmTransactions';
+            return `farmTransactions_${user.user_id || user.username}`;
+        }
+
+        // Get user-specific crops key
+        function getUserCropsKey() {
+            const user = getCurrentUser();
+            if (!user) return 'crops';
+            return `crops_${user.user_id || user.username}`;
+        }
+
+        // Get user-specific irrigation key
+        function getUserIrrigationKey() {
+            const user = getCurrentUser();
+            if (!user) return 'irrigationRecords';
+            return `irrigationRecords_${user.user_id || user.username}`;
+        }
+
+        // Get market price for a crop
+        function getMarketPriceForCrop(cropName, cropType) {
+            // Market price data (realistic Indian market prices)
+            const marketPrices = {
+                // Cereals (per quintal)
+                'Wheat': 2150,
+                'Rice': 3800,
+                'Basmati Rice': 3800,
+                'Paddy': 2000,
+                'Maize': 1850,
+                'Corn': 1850,
+                'Barley': 1600,
+                'Bajra': 1800,
+                'Jowar': 2800,
+                'Ragi': 3200,
+                
+                // Vegetables (per quintal)
+                'Tomato': 2500,
+                'Onion': 3500,
+                'Potato': 1800,
+                'Cabbage': 1500,
+                'Cauliflower': 2200,
+                'Brinjal': 2800,
+                'Eggplant': 2800,
+                'Carrot': 2000,
+                'Beans': 3000,
+                'Peas': 3500,
+                'Capsicum': 4000,
+                'Pepper': 4000,
+                'Cucumber': 1500,
+                'Pumpkin': 1200,
+                'Spinach': 2000,
+                'Okra': 2500,
+                'Bhindi': 2500,
+                
+                // Fruits (per quintal)
+                'Mango': 8000,
+                'Apple': 12000,
+                'Banana': 4500,
+                'Orange': 6000,
+                'Grapes': 10000,
+                'Pomegranate': 9000,
+                'Papaya': 3000,
+                'Watermelon': 1500,
+                'Guava': 4000,
+                'Pineapple': 5000,
+                
+                // Pulses (per quintal)
+                'Tur Dal': 9500,
+                'Moong Dal': 11000,
+                'Chana Dal': 8500,
+                'Urad Dal': 10500,
+                'Masoor Dal': 8000,
+                'Arhar': 9500,
+                'Chickpea': 8500,
+                'Soybean': 4200,
+                'Lentil': 8000,
+                
+                // Spices (per quintal)
+                'Turmeric': 18000,
+                'Chilli': 22000,
+                'Chili': 22000,
+                'Coriander': 9500,
+                'Cumin': 45000,
+                'Ginger': 15000,
+                'Garlic': 12000,
+                
+                // Cash Crops (per quintal)
+                'Cotton': 6500,
+                'Sugarcane': 350,
+                'Jute': 4500,
+                'Tobacco': 15000,
+                
+                // Oilseeds (per quintal)
+                'Groundnut': 5500,
+                'Mustard': 5000,
+                'Sunflower': 6000,
+                'Sesame': 12000
+            };
+            
+            // Try to find exact match first
+            if (marketPrices[cropName]) {
+                return marketPrices[cropName];
+            }
+            
+            // Try partial match
+            const lowerCropName = cropName.toLowerCase();
+            for (const [key, price] of Object.entries(marketPrices)) {
+                if (lowerCropName.includes(key.toLowerCase()) || key.toLowerCase().includes(lowerCropName)) {
+                    return price;
+                }
+            }
+            
+            // Fallback to category-based pricing (per quintal)
+            const categoryPrices = {
+                'Cereal': 2500,
+                'Vegetable': 2500,
+                'Fruit': 6000,
+                'Pulse': 9000,
+                'Cash Crop': 5000
+            };
+            
+            return categoryPrices[cropType] || 3000;
+        }
+
+        const transactionsKey = getUserTransactionsKey();
+        console.log('Using transactions key:', transactionsKey);
+        
+        let transactions = JSON.parse(localStorage.getItem(transactionsKey)) || [];
+        console.log('Loaded transactions on page load:', transactions.length);
+
+        // Auto-generate transactions from crops and irrigation
+        function autoGenerateTransactions() {
+            const cropsKey = getUserCropsKey();
+            const irrigationKey = getUserIrrigationKey();
+            
+            const crops = JSON.parse(localStorage.getItem(cropsKey) || '[]');
+            const irrigationRecords = JSON.parse(localStorage.getItem(irrigationKey) || '[]');
+            const waterCostPerLiter = parseFloat(localStorage.getItem('waterCostPerLiter')) || 0.02;
+            
+            // Check if we already have auto-generated transactions
+            const existingAutoIds = new Set(transactions.filter(t => t.autoGenerated).map(t => t.sourceId));
+            
+            // Generate income from harvested crops
+            crops.forEach(crop => {
+                const autoId = `crop_${crop.id}`;
+                if (!existingAutoIds.has(autoId)) {
+                    const daysUntilHarvest = Math.ceil((new Date(crop.harvestDate) - new Date()) / (1000 * 60 * 60 * 24));
+                    
+                    // If crop is ready for harvest or past harvest date
+                    if (daysUntilHarvest <= 0) {
+                        // Get market price for this crop
+                        const marketPrice = getMarketPriceForCrop(crop.name, crop.type);
+                        
+                        // Calculate revenue: market price × estimated yield per acre × farm area
+                        // Estimated yield per acre (in quintals or kg depending on crop)
+                        const yieldPerAcre = {
+                            'Cereal': 25, // quintals per acre
+                            'Vegetable': 100, // quintals per acre
+                            'Fruit': 80, // quintals per acre
+                            'Pulse': 20, // quintals per acre
+                            'Cash Crop': 30 // quintals per acre
+                        };
+                        
+                        const yield_amount = (yieldPerAcre[crop.type] || 25) * parseFloat(crop.farmArea || 1);
+                        const estimatedRevenue = marketPrice * yield_amount;
+                        
+                        transactions.push({
+                            id: Date.now() + Math.random(),
+                            sourceId: autoId,
+                            type: 'income',
+                            category: 'Crop Sale',
+                            amount: estimatedRevenue,
+                            date: crop.harvestDate,
+                            description: `${crop.name} harvest (${crop.farmArea} acres)`,
+                            timestamp: new Date().toISOString(),
+                            autoGenerated: true
+                        });
+                    }
+                }
+            });
+            
+            // Generate expenses from irrigation
+            irrigationRecords.forEach(record => {
+                const autoId = `irrigation_${record.id}`;
+                if (!existingAutoIds.has(autoId)) {
+                    const waterCost = record.waterUsed * waterCostPerLiter;
+                    
+                    transactions.push({
+                        id: Date.now() + Math.random(),
+                        sourceId: autoId,
+                        type: 'expense',
+                        category: 'Water',
+                        amount: waterCost,
+                        date: record.date,
+                        description: `Irrigation for ${record.cropName} (${record.waterUsed}L)`,
+                        timestamp: new Date().toISOString(),
+                        autoGenerated: true
+                    });
+                }
+            });
+
+            // Generate expenses from equipment bookings
+            const user = getCurrentUser();
+            const bookingsKey = `equipmentBookings_${user.user_id || user.username}`;
+            const equipmentBookings = JSON.parse(localStorage.getItem(bookingsKey) || '[]');
+            
+            equipmentBookings.forEach(booking => {
+                const autoId = `booking_${booking.id || booking.timestamp}`;
+                if (!existingAutoIds.has(autoId)) {
+                    transactions.push({
+                        id: Date.now() + Math.random(),
+                        sourceId: autoId,
+                        type: 'expense',
+                        category: 'Equipment',
+                        amount: parseFloat(booking.totalAmount),
+                        date: booking.startDate,
+                        description: `Rental: ${booking.equipmentName} (${booking.numDays} days)`,
+                        timestamp: new Date().toISOString(),
+                        autoGenerated: true
+                    });
+                }
+            });
+            
+            // Save updated transactions
+            localStorage.setItem(transactionsKey, JSON.stringify(transactions));
+        }
+
+        // Initialize - auto-generate first, then display
+        autoGenerateTransactions();
+        updateMetrics();
+        displayHistory();
+        updateCharts(); 
+
+        document.getElementById('transactionForm').addEventListener('submit', function(e) {
+            e.preventDefault();
+            addTransaction();
+        });
+
+        // Set today's date as default
+        document.getElementById('transactionDate').valueAsDate = new Date();
+
+        function refreshData() {
+            // Reload transactions from storage
+            transactions = JSON.parse(localStorage.getItem(transactionsKey) || '[]');
+            
+            // Re-generate auto transactions
+            autoGenerateTransactions();
+            
+            // Update display
+            updateMetrics();
+            displayHistory();
+            updateCharts();
+            
+            showToast('✅ Data refreshed successfully!', 'success');
+        }
+
+        function addTransaction() {
+            const transaction = {
+                id: Date.now(),
+                type: document.getElementById('type').value,
+                category: document.getElementById('category').value,
+                amount: parseFloat(document.getElementById('amount').value),
+                date: document.getElementById('transactionDate').value,
+                description: document.getElementById('description').value,
+                timestamp: new Date().toISOString(),
+                autoGenerated: false
+            };
+
+            console.log('Adding transaction:', transaction);
+            
+            transactions.push(transaction);
+            console.log('Total transactions:', transactions.length);
+            
+            localStorage.setItem(transactionsKey, JSON.stringify(transactions));
+            console.log('Saved to localStorage with key:', transactionsKey);
+            
+            // Verify it was saved
+            const saved = localStorage.getItem(transactionsKey);
+            console.log('Verification - Retrieved from localStorage:', saved ? JSON.parse(saved).length + ' transactions' : 'null');
+
+            // Reset form
+            document.getElementById('transactionForm').reset();
+            document.getElementById('transactionDate').valueAsDate = new Date();
+
+            // Update display
+            updateMetrics();
+            displayHistory();
+            updateCharts();
+
+            showToast('✅ Transaction added successfully!', 'success');
+        }
+
+        function updateMetrics() {
+            const income = transactions.filter(t => t.type === 'income').reduce((sum, t) => sum + t.amount, 0);
+            const expenses = transactions.filter(t => t.type === 'expense').reduce((sum, t) => sum + t.amount, 0);
+            const profit = income - expenses;
+            const roi = expenses > 0 ? ((profit / expenses) * 100).toFixed(1) : 0;
+
+            document.getElementById('totalRevenue').textContent = '₹' + income.toLocaleString();
+            document.getElementById('totalExpenses').textContent = '₹' + expenses.toLocaleString();
+            document.getElementById('netProfit').textContent = '₹' + profit.toLocaleString();
+            document.getElementById('roi').textContent = roi + '%';
+
+            // Update profit color
+            const profitEl = document.getElementById('netProfit');
+            profitEl.className = profit >= 0 ? 'text-3xl font-bold text-green-600' : 'text-3xl font-bold text-red-600';
+        }
+
+        function displayHistory() {
+            const historyDiv = document.getElementById('transactionHistory');
+            
+            if (transactions.length === 0) {
+                historyDiv.innerHTML = '<p class="text-gray-500 text-center py-8">No transactions yet. Add crops and irrigation records, or add manual transactions above!</p>';
+                return;
+            }
+
+            const sortedTransactions = [...transactions].sort((a, b) => new Date(b.date) - new Date(a.date));
+
+            const historyHTML = sortedTransactions.map(t => {
+                const isIncome = t.type === 'income';
+                const isAuto = t.autoGenerated;
+                return `
+                    <div class="bg-gray-50 rounded-xl p-6 hover:shadow-lg transition-all ${isAuto ? 'border-2 border-blue-200' : ''}">
+                        <div class="flex justify-between items-start">
+                            <div class="flex-1">
+                                <div class="flex items-center space-x-3 mb-2">
+                                    <span class="text-2xl">${isIncome ? '💰' : '💸'}</span>
+                                    <div>
+                                        <div class="flex items-center gap-2">
+                                            <h4 class="text-lg font-bold text-gray-900">${t.description}</h4>
+                                            ${isAuto ? '<span class="bg-blue-100 text-blue-700 text-xs font-semibold px-2 py-1 rounded">🤖 Auto</span>' : ''}
+                                        </div>
+                                        <p class="text-sm text-gray-600">${t.category} • ${new Date(t.date).toLocaleDateString()}</p>
+                                    </div>
+                                </div>
+                            </div>
+                            <div class="text-right">
+                                <div class="text-2xl font-bold ${isIncome ? 'text-green-600' : 'text-red-600'}">
+                                    ${isIncome ? '+' : '-'}₹${t.amount.toLocaleString()}
+                                </div>
+                                ${!isAuto ? `<button onclick="deleteTransaction(${t.id})" class="mt-2 text-red-600 hover:text-red-800 text-sm font-semibold">
+                                    🗑️ Delete
+                                </button>` : '<p class="text-xs text-gray-500 mt-2">Auto-generated</p>'}
+                            </div>
+                        </div>
+                    </div>
+                `;
+            }).join('');
+
+            historyDiv.innerHTML = historyHTML;
+        }
+
+        function deleteTransaction(id) {
+            if (confirm('Are you sure you want to delete this transaction?')) {
+                transactions = transactions.filter(t => t.id !== id);
+                localStorage.setItem(transactionsKey, JSON.stringify(transactions));
+                updateMetrics();
+                displayHistory();
+                updateCharts();
+            }
+        }
+
+        function updateCharts() {
+            try {
+                updateIncomeExpenseChart();
+                updateMonthlyTrendChart();
+            } catch (error) {
+                console.error('Error updating charts:', error);
+            }
+        }
+
+        function updateIncomeExpenseChart() {
+            try {
+                const canvas = document.getElementById('incomeExpenseChart');
+                if (!canvas) return;
+                
+                const ctx = canvas.getContext('2d');
+                
+                const income = transactions.filter(t => t.type === 'income').reduce((sum, t) => sum + t.amount, 0);
+                const expenses = transactions.filter(t => t.type === 'expense').reduce((sum, t) => sum + t.amount, 0);
+                const profit = income - expenses;
+
+                if (window.incomeExpenseChart && typeof window.incomeExpenseChart.destroy === 'function') {
+                    window.incomeExpenseChart.destroy();
+                }
+
+                // Create Gradients
+                const incomeGradient = ctx.createLinearGradient(0, 0, 0, 400);
+                incomeGradient.addColorStop(0, '#10b981');
+                incomeGradient.addColorStop(1, '#059669');
+
+                const expenseGradient = ctx.createLinearGradient(0, 0, 0, 400);
+                expenseGradient.addColorStop(0, '#ef4444');
+                expenseGradient.addColorStop(1, '#b91c1c');
+
+                const profitGradient = ctx.createLinearGradient(0, 0, 0, 400);
+                profitGradient.addColorStop(0, '#3b82f6');
+                profitGradient.addColorStop(1, '#1d4ed8');
+
+                const lossGradient = ctx.createLinearGradient(0, 0, 0, 400);
+                lossGradient.addColorStop(0, '#f59e0b');
+                lossGradient.addColorStop(1, '#d97706');
+
+                window.incomeExpenseChart = new Chart(ctx, {
+                    type: 'bar',
+                    data: {
+                        labels: ['Income', 'Expenses', 'Profit'],
+                        datasets: [{
+                            label: 'Amount (₹)',
+                            data: [income, expenses, profit],
+                            backgroundColor: [
+                                incomeGradient,
+                                expenseGradient,
+                                profit >= 0 ? profitGradient : lossGradient
+                            ],
+                            borderRadius: 10,
+                            borderWidth: 0,
+                            barPercentage: 0.6
+                        }]
+                    },
+                    options: {
+                        responsive: true,
+                        maintainAspectRatio: true,
+                        plugins: {
+                            legend: { display: false },
+                            tooltip: {
+                                backgroundColor: 'rgba(0,0,0,0.8)',
+                                padding: 12,
+                                cornerRadius: 8,
+                                callbacks: {
+                                    label: function(context) {
+                                        return '₹' + context.parsed.y.toLocaleString();
+                                    }
+                                }
+                            }
+                        },
+                        scales: {
+                            y: {
+                                beginAtZero: true,
+                                grid: {
+                                    color: 'rgba(0,0,0,0.05)',
+                                    drawBorder: false
+                                },
+                                ticks: {
+                                    callback: function(value) { return '₹' + value.toLocaleString(); },
+                                    font: { family: "'Inter', sans-serif" }
+                                }
+                            },
+                            x: {
+                                grid: { display: false },
+                                ticks: { font: { family: "'Inter', sans-serif", weight: '600' } }
+                            }
+                        }
+                    }
+                });
+            } catch (error) {
+                console.error("Error updating Income/Expense Chart:", error);
+            }
+        }
+
+        function updateMonthlyTrendChart() {
+            try {
+                const canvas = document.getElementById('monthlyTrendChart');
+                if (!canvas) return;
+                
+                const ctx = canvas.getContext('2d');
+                
+                // Group by month
+                const monthlyData = {};
+                
+                // If no transactions, initialize with current month
+                if (transactions.length === 0) {
+                     const currentMonth = new Date().toLocaleDateString('en-US', { month: 'short', year: 'numeric' });
+                     monthlyData[currentMonth] = { income: 0, expenses: 0 };
+                }
+
+                transactions.forEach(t => {
+                    const date = new Date(t.date);
+                    if (isNaN(date)) return; // Skip invalid dates
+                    
+                    const month = date.toLocaleDateString('en-US', { month: 'short', year: 'numeric' });
+                    if (!monthlyData[month]) {
+                        monthlyData[month] = { income: 0, expenses: 0 };
+                    }
+                    if (t.type === 'income') {
+                        monthlyData[month].income += parseFloat(t.amount);
+                    } else {
+                        monthlyData[month].expenses += parseFloat(t.amount);
+                    }
+                });
+
+                // Sort months chronologically
+                const months = Object.keys(monthlyData).sort((a, b) => {
+                    const dateA = new Date(a);
+                    const dateB = new Date(b);
+                    return dateA - dateB;
+                });
+                const profits = months.map(m => monthlyData[m].income - monthlyData[m].expenses);
+                const incomes = months.map(m => monthlyData[m].income);
+                const expenses = months.map(m => monthlyData[m].expenses);
+
+                if (window.monthlyTrendChart && typeof window.monthlyTrendChart.destroy === 'function') {
+                    window.monthlyTrendChart.destroy();
+                }
+
+                // Create Gradients
+                const profitGradient = ctx.createLinearGradient(0, 0, 0, 400);
+                profitGradient.addColorStop(0, 'rgba(59, 130, 246, 0.4)');
+                profitGradient.addColorStop(1, 'rgba(59, 130, 246, 0.0)');
+
+                window.monthlyTrendChart = new Chart(ctx, {
+                    type: 'line',
+                    data: {
+                        labels: months,
+                        datasets: [
+                            {
+                                label: 'Profit (₹)',
+                                data: profits,
+                                borderColor: '#3b82f6',
+                                backgroundColor: profitGradient,
+                                tension: 0.4,
+                                fill: true,
+                                pointBackgroundColor: '#3b82f6',
+                                pointBorderColor: '#fff',
+                                pointBorderWidth: 2,
+                                pointRadius: 5,
+                                pointHoverRadius: 7
+                            },
+                            {
+                                label: 'Income (₹)',
+                                data: incomes,
+                                borderColor: '#10b981',
+                                borderDash: [5, 5],
+                                backgroundColor: 'transparent',
+                                tension: 0.4,
+                                pointRadius: 0,
+                                borderWidth: 2
+                            },
+                            {
+                                label: 'Expenses (₹)',
+                                data: expenses,
+                                borderColor: '#ef4444',
+                                borderDash: [5, 5],
+                                backgroundColor: 'transparent',
+                                tension: 0.4,
+                                pointRadius: 0,
+                                borderWidth: 2
+                            }
+                        ]
+                    },
+                    options: {
+                        responsive: true,
+                        maintainAspectRatio: false,
+                        layout: {
+                            padding: {
+                                left: 10,
+                                right: 10,
+                                top: 20,
+                                bottom: 10
+                            }
+                        },
+                        scales: {
+                            y: {
+                                beginAtZero: true,
+                                grid: {
+                                    color: 'rgba(0,0,0,0.05)',
+                                    drawBorder: false
+                                },
+                                ticks: {
+                                    callback: function(value) { return '₹' + value.toLocaleString(); },
+                                    font: { family: "'Inter', sans-serif" }
+                                }
+                            },
+                            x: {
+                                grid: { display: false },
+                                ticks: { font: { family: "'Inter', sans-serif" } }
+                            }
+                        },
+                        plugins: {
+                            legend: {
+                                position: 'top',
+                                labels: { usePointStyle: true, padding: 20 }
+                            },
+                            tooltip: {
+                                backgroundColor: 'rgba(0,0,0,0.8)',
+                                padding: 12,
+                                cornerRadius: 8,
+                                mode: 'index',
+                                intersect: false,
+                                callbacks: {
+                                    label: function(context) {
+                                        return context.dataset.label + ': ₹' + context.parsed.y.toLocaleString();
+                                    }
+                                }
+                            }
+                        }
+                    }
+                });
+            } catch (error) {
+                console.error('Error updating monthly trend chart:', error);
+            }
+        }
+
+        async function exportData() {
+            if (transactions.length === 0) {
+                showToast('❌ No data to export!', 'error');
+                return;
+            }
+
+            try {
+                const { jsPDF } = window.jspdf;
+                const doc = new jsPDF();
+
+                // Add Logo (Using Emoji for now as reliable vector-like graphic)
+                doc.setFontSize(40);
+                doc.text("🌾", 14, 20);
+
+                // Add Title and Header
+                doc.setFillColor(22, 163, 74); // Green header
+                doc.rect(0, 30, 210, 25, 'F');
+                
+                doc.setTextColor(255, 255, 255);
+                doc.setFontSize(22);
+                doc.text("AgriAdvisor - Farm Analytics", 14, 45);
+                
+                doc.setTextColor(100, 100, 100);
+                doc.setFontSize(10);
+                doc.text(`Generated on: ${new Date().toLocaleDateString()} ${new Date().toLocaleTimeString()}`, 14, 65);
+
+                // Add Financial Summary
+                const income = transactions.filter(t => t.type === 'income').reduce((sum, t) => sum + t.amount, 0);
+                const expenses = transactions.filter(t => t.type === 'expense').reduce((sum, t) => sum + t.amount, 0);
+                const profit = income - expenses;
+
+                doc.setTextColor(0, 0, 0);
+                doc.setFontSize(14);
+                doc.text("Financial Summary", 14, 80);
+
+                doc.autoTable({
+                    startY: 85,
+                    head: [['Metric', 'Amount']],
+                    body: [
+                        ['Total Income', `Rs. ${income.toLocaleString()}`],
+                        ['Total Expenses', `Rs. ${expenses.toLocaleString()}`],
+                        ['Net Profit', `Rs. ${profit.toLocaleString()}`]
+                    ],
+                    theme: 'striped',
+                    headStyles: { fillColor: [22, 163, 74] }
+                });
+
+                // Add Transactions Table
+                doc.text("Transaction History", 14, doc.lastAutoTable.finalY + 15);
+
+                const tableRows = transactions.map(t => [
+                    new Date(t.date).toLocaleDateString(),
+                    t.type.toUpperCase(),
+                    t.category,
+                    t.description,
+                    `Rs. ${parseFloat(t.amount).toLocaleString()}`
+                ]);
+
+                doc.autoTable({
+                    startY: doc.lastAutoTable.finalY + 20,
+                    head: [['Date', 'Type', 'Category', 'Description', 'Amount']],
+                    body: tableRows,
+                    theme: 'grid',
+                    headStyles: { fillColor: [31, 41, 55] }, // Dark gray header
+                    styles: { fontSize: 9 }
+                });
+
+                // Save PDF
+                doc.save('AgriAdvisor_Report.pdf');
+                
+                showToast('✅ PDF Report downloaded successfully!', 'success');
+
+            } catch (error) {
+                console.error("PDF Export Error:", error);
+                showToast("❌ Failed to export PDF. Please try again.", 'error');
+            }
+        }
+
+        function logout() {
+            localStorage.removeItem('user');
+            window.location.href = 'index.html';
+        }
+    </script>
+
+    <script>
+        fetch('footer.html')
+            .then(response => response.text())
+            .then(html => document.body.insertAdjacentHTML('beforeend', html));
+    </script>
+</body>
+</html>

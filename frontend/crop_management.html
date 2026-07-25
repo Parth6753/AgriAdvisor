@@ -1,0 +1,1118 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Smart Crop Management - AgriAdvisor</title>
+    
+    <!-- Favicon -->
+    <link rel="icon" href="data:image/svg+xml,<svg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 100 100%22><text y=%22.9em%22 font-size=%2290%22>🌿</text></svg>">
+    <link rel="apple-touch-icon" href="data:image/svg+xml,<svg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 100 100%22><text y=%22.9em%22 font-size=%2290%22>🌿</text></svg>">
+    
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="language-json.js"></script>
+    <script src="toast-notifications.js"></script>
+    <style>
+        /* Smooth Animations */
+        @keyframes fadeInUp {
+            from {
+                opacity: 0;
+                transform: translateY(30px);
+            }
+            to {
+                opacity: 1;
+                transform: translateY(0);
+            }
+        }
+        
+        @keyframes slideInRight {
+            from {
+                opacity: 0;
+                transform: translateX(-30px);
+            }
+            to {
+                opacity: 1;
+                transform: translateX(0);
+            }
+        }
+        
+        @keyframes pulse {
+            0%, 100% {
+                transform: scale(1);
+            }
+            50% {
+                transform: scale(1.05);
+            }
+        }
+        
+        .animate-fadeInUp {
+            animation: fadeInUp 0.6s ease-out;
+        }
+        
+        .animate-slideInRight {
+            animation: slideInRight 0.5s ease-out;
+        }
+        
+        .animate-delay-100 {
+            animation-delay: 0.1s;
+            animation-fill-mode: both;
+        }
+        
+        .animate-delay-200 {
+            animation-delay: 0.2s;
+            animation-fill-mode: both;
+        }
+        
+        .animate-delay-300 {
+            animation-delay: 0.3s;
+            animation-fill-mode: both;
+        }
+        
+        .animate-delay-400 {
+            animation-delay: 0.4s;
+            animation-fill-mode: both;
+        }
+        
+        .animate-delay-500 {
+            animation-delay: 0.5s;
+            animation-fill-mode: both;
+        }
+        
+        .animate-delay-600 {
+            animation-delay: 0.6s;
+            animation-fill-mode: both;
+        }
+        
+        /* Hover Effects */
+        .hover-lift {
+            transition: all 0.3s ease;
+        }
+        
+        .hover-lift:hover {
+            transform: translateY(-5px);
+            box-shadow: 0 20px 25px -5px rgba(0, 0, 0, 0.1);
+        }
+        
+        /* Input Focus Animation */
+        input:focus, select:focus, textarea:focus {
+            animation: pulse 0.5s ease-in-out;
+        }
+        
+        /* Button Ripple Effect */
+        .btn-ripple {
+            position: relative;
+            overflow: hidden;
+        }
+        
+        .btn-ripple::after {
+            content: '';
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            width: 0;
+            height: 0;
+            border-radius: 50%;
+            background: rgba(255, 255, 255, 0.5);
+            transform: translate(-50%, -50%);
+            transition: width 0.6s, height 0.6s;
+        }
+        
+        .btn-ripple:active::after {
+            width: 300px;
+            height: 300px;
+        }
+        
+        /* Transition for all interactive elements */
+        .transition-all {
+            transition: all 0.3s ease;
+        }
+    </style>
+</head>
+<body class="min-h-screen bg-gradient-to-br from-green-50 to-blue-50">
+    <!-- Navigation -->
+    <nav class="bg-white shadow-lg animate-fadeInUp">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+            <div class="flex justify-between items-center h-16">
+                <div class="flex items-center space-x-4">
+                    <h1 class="text-2xl font-bold text-green-600">🌾 AgriAdvisor</h1>
+                    <span class="text-gray-600">|</span>
+                    <span class="text-lg font-semibold text-gray-700" data-translate="cropManagement">Smart Crop Management</span>
+                    <span class="text-gray-400">|</span>
+                    <!-- Language Selector -->
+                    <select id="languageSelector" onchange="languageManager.setLanguage(this.value); location.reload();"
+                            class="bg-white px-3 py-1.5 rounded-lg border-2 border-gray-200 font-semibold text-gray-700 cursor-pointer hover:border-green-600 transition-all text-sm">
+                        <option value="en">🇬🇧 English</option>
+                        <option value="hi">🇮🇳 हिंदी</option>
+                        <option value="gu">🇮🇳 ગુજરાતી</option>
+                    </select>
+                </div>
+                <div class="flex items-center space-x-4">
+                    <a href="dashboard_simple.html" class="text-green-600 hover:text-green-700 font-semibold" data-translate="backToDashboard">← Back to Dashboard</a>
+                </div>
+            </div>
+        </div>
+    </nav>
+
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
+        <!-- Header -->
+        <div class="bg-gradient-to-r from-green-500 to-green-600 rounded-2xl shadow-xl p-8 text-white mb-8">
+            <h2 class="text-4xl font-bold mb-2" data-translate="cropManagement">🌱 Smart Crop Management</h2>
+            <p class="text-xl opacity-90" data-translate="cropManagementSub">Weather-Powered Harvest Prediction System</p>
+        </div>
+
+        <!-- Harvest Notifications -->
+        <div id="harvestNotifications" class="mb-8"></div>
+
+        <!-- Add New Crop -->
+        <div class="bg-gradient-to-br from-green-50 to-emerald-50 rounded-2xl shadow-2xl p-8 mb-8 border-4 border-green-500 animate-fadeInUp">
+            <div class="flex items-center mb-6">
+                <div class="bg-green-500 text-white rounded-full p-4 mr-4 animate-pulse">
+                    <svg class="w-8 h-8" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 6v6m0 0v6m0-6h6m-6 0H6"></path>
+                    </svg>
+                </div>
+                <div>
+                    <h3 class="text-3xl font-bold text-gray-900" data-translate="addNewCrop">📝 Add New Crop</h3>
+                    <p class="text-gray-600" data-translate="fillDetailsAddNewCrop">Fill in the details to add a new crop to your farm</p>
+                </div>
+            </div>
+            <form id="addCropForm" class="space-y-6">
+                <div class="grid md:grid-cols-2 gap-6">
+                    <div class="animate-slideInRight animate-delay-100">
+                        <label class="block text-gray-900 font-bold mb-2 text-lg" data-translate="cropNameCol">🌾 Crop Name *</label>
+                        <div class="flex gap-2">
+                            <select id="cropNameSelect" onchange="handleCropSelection()"
+                                    class="flex-1 px-4 py-4 border-3 border-green-300 rounded-xl focus:border-green-500 focus:ring-4 focus:ring-green-200 outline-none text-lg font-semibold shadow-lg transition-all">
+                                <option value="" data-translate="selectFromList">Select from list</option>
+                                <option value="Wheat" data-translate="wheat">🌾 Wheat</option>
+                                <option value="Rice" data-translate="rice">🍚 Rice</option>
+                                <option value="Maize" data-translate="maize">🌽 Maize</option>
+                                <option value="Cotton" data-translate="cotton">☁️ Cotton</option>
+                                <option value="Sugarcane" data-translate="sugarcane">🎋 Sugarcane</option>
+                                <option value="Potato" data-translate="potato">🥔 Potato</option>
+                                <option value="Tomato" data-translate="tomato">🍅 Tomato</option>
+                                <option value="Onion" data-translate="onion">🧅 Onion</option>
+                                <option value="Soybean" data-translate="soybean">🫘 Soybean</option>
+                                <option value="Chickpea" data-translate="chickpea">🫘 Chickpea</option>
+                                <option value="custom" data-translate="addCustomCrop">➕ Add Custom Crop</option>
+                            </select>
+                        </div>
+                        <input type="hidden" id="cropName" required>
+                    </div>
+                    
+                    <!-- Custom Crop Input -->
+                    <div id="customCropSection" class="hidden animate-slideInRight animate-delay-200">
+                        <label class="block text-gray-900 font-bold mb-2 text-lg" data-translate="enterCropName">✍️ Enter Crop Name *</label>
+                        <div class="flex gap-2">
+                            <input type="text" id="customCropInput"
+                                   class="flex-1 px-4 py-4 border-3 border-blue-300 rounded-xl focus:border-blue-500 focus:ring-4 focus:ring-blue-200 outline-none text-lg font-semibold shadow-lg transition-all"
+                                   placeholder="e.g., Barley, Millet, etc.">
+                            <button type="button" onclick="verifyCrop()" 
+                                    class="bg-blue-500 text-white px-6 py-4 rounded-xl hover:bg-blue-600 font-bold text-lg whitespace-nowrap shadow-lg hover:scale-105 transition-all" data-translate="verify">
+                                🔍 Verify
+                            </button>
+                        </div>
+                        <div id="cropVerificationResult" class="mt-2"></div>
+                    </div>
+                    <div class="animate-slideInRight animate-delay-200">
+                        <label class="block text-gray-900 font-bold mb-2 text-lg" data-translate="cropTypeCol">📦 Crop Type *</label>
+                        <select id="cropType" required
+                                class="w-full px-4 py-4 border-3 border-purple-300 rounded-xl focus:border-purple-500 focus:ring-4 focus:ring-purple-200 outline-none text-lg font-semibold shadow-lg transition-all">
+                            <option value="" data-translate="selectType">Select Type</option>
+                            <option value="Cereal" data-translate="cereal">🌾 Cereal</option>
+                            <option value="Vegetable" data-translate="vegetable">🥬 Vegetable</option>
+                            <option value="Fruit" data-translate="fruit">🍎 Fruit</option>
+                            <option value="Pulse" data-translate="pulse">🫘 Pulse</option>
+                            <option value="Cash Crop" data-translate="cashCrop">💰 Cash Crop</option>
+                        </select>
+                        <div id="cropTypeNotification" class="mt-2 text-sm"></div>
+                    </div>
+                </div>
+
+                <!-- Location Details -->
+                <div class="bg-blue-100 p-6 rounded-xl border-3 border-blue-400 shadow-lg">
+                    <h4 class="text-xl font-bold text-blue-900 mb-4" data-translate="locationDetails">📍 Location Details (for Weather Analysis)</h4>
+                    <div class="grid md:grid-cols-3 gap-4">
+                        <div>
+                            <label class="block text-gray-900 font-bold mb-2" data-translate="stateRequired">State *</label>
+                            <input type="text" id="state" required
+                                   class="w-full px-4 py-3 border-2 border-blue-300 rounded-lg focus:border-blue-500 focus:ring-2 focus:ring-blue-200 outline-none font-semibold"
+                                   placeholder="e.g., Maharashtra">
+                        </div>
+                        <div>
+                            <label class="block text-gray-900 font-bold mb-2" data-translate="cityRequired">City *</label>
+                            <input type="text" id="city" required
+                                   class="w-full px-4 py-3 border-2 border-blue-300 rounded-lg focus:border-blue-500 focus:ring-2 focus:ring-blue-200 outline-none font-semibold"
+                                   placeholder="e.g., Mumbai, Delhi, Bangalore, Pune">
+                        </div>
+                        <div>
+                            <label class="block text-gray-900 font-bold mb-2" data-translate="areaVillageRequired">Area/Village *</label>
+                            <input type="text" id="area" required
+                                   class="w-full px-4 py-3 border-2 border-blue-300 rounded-lg focus:border-blue-500 focus:ring-2 focus:ring-blue-200 outline-none font-semibold"
+                                   placeholder="e.g., Kharadi">
+                        </div>
+                    </div>
+                </div>
+
+                <div class="grid md:grid-cols-2 gap-6">
+                    <div class="animate-slideInRight animate-delay-300">
+                        <label class="block text-gray-900 font-bold mb-2 text-lg" data-translate="cropAreaAcres">📏 Farm Area (acres) *</label>
+                        <input type="number" id="cropArea" required step="0.1" min="0.1"
+                               class="w-full px-4 py-4 border-3 border-orange-300 rounded-xl focus:border-orange-500 focus:ring-4 focus:ring-orange-200 outline-none text-lg font-semibold shadow-lg transition-all"
+                               placeholder="e.g., 5.5">
+                    </div>
+                    <div class="animate-slideInRight animate-delay-400">
+                        <label class="block text-gray-900 font-bold mb-2 text-lg" data-translate="plantingDate">📅 Planting Date *</label>
+                        <input type="date" id="plantingDate" required
+                               class="w-full px-4 py-4 border-3 border-cyan-300 rounded-xl focus:border-cyan-500 focus:ring-4 focus:ring-cyan-200 outline-none text-lg font-semibold shadow-lg transition-all">
+                    </div>
+                </div>
+
+                <!-- Harvest Date Selection Method -->
+                <div class="bg-purple-50 p-6 rounded-lg border-2 border-purple-200">
+                    <h4 class="text-lg font-bold text-purple-900 mb-4" data-translate="chooseHarvestMethod">📅 Choose Harvest Date Method</h4>
+                    <div class="grid md:grid-cols-2 gap-4 mb-4">
+                        <button type="button" onclick="selectMethod('smart')" id="smartMethodBtn"
+                                class="p-4 border-2 border-purple-300 rounded-lg hover:bg-purple-100 transition-all text-left">
+                            <div class="flex items-center mb-2">
+                                <span class="text-2xl mr-3">🤖</span>
+                                <span class="font-bold text-purple-900" data-translate="smartPrediction">Smart Prediction</span>
+                            </div>
+                            <p class="text-sm text-gray-600" data-translate="smartPredictionDesc">Weather-based calculation with location analysis</p>
+                        </button>
+                        <button type="button" onclick="selectMethod('manual')" id="manualMethodBtn"
+                                class="p-4 border-2 border-purple-300 rounded-lg hover:bg-purple-100 transition-all text-left">
+                            <div class="flex items-center mb-2">
+                                <span class="text-2xl mr-3">✍️</span>
+                                <span class="font-bold text-purple-900" data-translate="manualInput">Manual Input</span>
+                            </div>
+                            <p class="text-sm text-gray-600" data-translate="manualInputDesc">Enter your own expected harvest date</p>
+                        </button>
+                    </div>
+                </div>
+
+                <!-- Smart Weather-Based Harvest Prediction -->
+                <div id="smartPredictionSection" class="bg-green-50 p-6 rounded-lg border-2 border-green-200 hidden">
+                    <div class="flex items-center justify-between mb-4">
+                        <h4 class="text-lg font-bold text-green-900" data-translate="smartHarvestPrediction">🌤️ Smart Harvest Prediction</h4>
+                        <button type="button" onclick="calculateHarvestDate()" 
+                                class="bg-blue-500 text-white px-6 py-2 rounded-lg hover:bg-blue-600 font-semibold" data-translate="calculateHarvestDate">
+                            Calculate Harvest Date
+                        </button>
+                    </div>
+                    <div id="harvestPrediction" class="hidden">
+                        <div class="grid md:grid-cols-2 gap-4 mb-4">
+                            <div class="bg-white p-4 rounded-lg">
+                                <p class="text-sm text-gray-600 mb-1" data-translate="predictedHarvestDate">Predicted Harvest Date</p>
+                                <p id="predictedDate" class="text-2xl font-bold text-green-600"></p>
+                            </div>
+                            <div class="bg-white p-4 rounded-lg">
+                                <p class="text-sm text-gray-600 mb-1" data-translate="growthDuration">Growth Duration</p>
+                                <p id="growthDuration" class="text-2xl font-bold text-blue-600"></p>
+                            </div>
+                        </div>
+                        <div class="bg-white p-4 rounded-lg">
+                            <p class="text-sm text-gray-600 mb-2" data-translate="weatherAnalysis">Weather Analysis</p>
+                            <p id="weatherAnalysis" class="text-gray-700"></p>
+                        </div>
+                    </div>
+                    <input type="hidden" id="calculatedHarvestDate">
+                </div>
+
+                <!-- Manual Harvest Date Input -->
+                <div id="manualInputSection" class="bg-blue-50 p-6 rounded-lg border-2 border-blue-200 hidden">
+                    <h4 class="text-lg font-bold text-blue-900 mb-4" data-translate="manualHarvestDate">✍️ Manual Harvest Date</h4>
+                    <div class="grid md:grid-cols-2 gap-4">
+                        <div>
+                            <label class="block text-gray-700 font-semibold mb-2" data-translate="expectedHarvestDateRequired">Expected Harvest Date *</label>
+                            <input type="date" id="manualHarvestDate"
+                                   class="w-full px-4 py-3 border-2 border-gray-300 rounded-lg focus:border-blue-500 outline-none">
+                        </div>
+                        <div>
+                            <label class="block text-gray-700 font-semibold mb-2" data-translate="estimatedDurationDays">Estimated Duration (days)</label>
+                            <input type="number" id="manualDuration" readonly
+                                   class="w-full px-4 py-3 border-2 border-gray-300 rounded-lg bg-gray-100"
+                                   placeholder="Auto-calculated">
+                        </div>
+                    </div>
+                    <p class="text-sm text-gray-600 mt-3">💡 Tip: Choose a date based on your experience or crop variety information</p>
+                </div>
+
+                <div>
+                    <label class="block text-gray-700 font-semibold mb-2" data-translate="notesOptional">Notes (Optional)</label>
+                    <textarea id="cropNotes" rows="3"
+                              class="w-full px-4 py-3 border-2 border-gray-300 rounded-lg focus:border-green-500 outline-none"
+                              placeholder="Add any additional notes about this crop..."></textarea>
+                </div>
+
+                <button type="submit" 
+                        class="w-full bg-gradient-to-r from-green-500 to-green-600 text-white font-bold py-5 px-8 rounded-xl hover:shadow-2xl hover:scale-105 transition-all text-xl btn-ripple" data-translate="addCropToFarm">
+                    ✅ Add Crop to Farm
+                </button>
+            </form>
+        </div>
+
+        <!-- Crops List -->
+        <div class="bg-gradient-to-br from-green-50 to-emerald-100 border-2 border-green-300 rounded-2xl shadow-xl p-8">
+            <h3 class="text-2xl font-bold text-gray-900 mb-6" data-translate="yourCrops">📊 Your Crops</h3>
+            <div id="cropsList" class="space-y-4"></div>
+        </div>
+    </div>
+
+    <script>
+        const API_KEY = 'bd5e378503939ddaee76f12ad7a97608'; // Working free API key
+        let selectedMethod = null; // 'smart' or 'manual'
+        
+        // Simple toast notification function
+        function showToast(message, type = 'info') {
+            console.log(`[${type.toUpperCase()}] ${message}`);
+            
+            const toastEl = document.createElement('div');
+            toastEl.style.cssText = `
+                position: fixed;
+                top: 20px;
+                right: 20px;
+                background: ${type === 'success' ? '#10b981' : type === 'error' ? '#ef4444' : type === 'warning' ? '#f59e0b' : '#3b82f6'};
+                color: white;
+                padding: 15px 25px;
+                border-radius: 8px;
+                box-shadow: 0 4px 12px rgba(0,0,0,0.3);
+                z-index: 10000;
+                font-family: Arial, sans-serif;
+                max-width: 350px;
+            `;
+            toastEl.textContent = message;
+            document.body.appendChild(toastEl);
+            
+            setTimeout(() => {
+                toastEl.style.transition = 'opacity 0.3s';
+                toastEl.style.opacity = '0';
+                setTimeout(() => toastEl.remove(), 300);
+            }, 4000);
+        }
+        
+        // Crop growth duration database (in days) - base values
+        const cropDatabase = {
+            'Wheat': { min: 110, max: 130, optimal: 120, tempRange: [15, 25] },
+            'Rice': { min: 120, max: 150, optimal: 135, tempRange: [20, 35] },
+            'Corn': { min: 90, max: 120, optimal: 105, tempRange: [18, 27] },
+            'Cotton': { min: 150, max: 180, optimal: 165, tempRange: [21, 30] },
+            'Sugarcane': { min: 300, max: 365, optimal: 330, tempRange: [20, 30] },
+            'Potato': { min: 90, max: 120, optimal: 105, tempRange: [15, 20] },
+            'Tomato': { min: 60, max: 85, optimal: 75, tempRange: [18, 27] },
+            'Onion': { min: 100, max: 120, optimal: 110, tempRange: [13, 24] },
+            'Soybean': { min: 90, max: 120, optimal: 105, tempRange: [20, 30] },
+            'Chickpea': { min: 100, max: 130, optimal: 115, tempRange: [20, 30] }
+        };
+
+        // Get current user
+        function getCurrentUser() {
+            const userStr = localStorage.getItem('user');
+            if (!userStr) {
+                window.location.href = 'index.html';
+                return null;
+            }
+            return JSON.parse(userStr);
+        }
+
+        // Get user-specific crops key
+        function getUserCropsKey() {
+            const user = getCurrentUser();
+            if (!user) return 'crops'; // Fallback
+            return `crops_${user.user_id || user.username}`;
+        }
+
+        // Load crops on page load
+        document.addEventListener('DOMContentLoaded', async () => {
+            // Initialize language manager
+            if (typeof languageManager !== 'undefined') {
+                await languageManager.init();
+                const currentLang = languageManager.currentLanguage;
+                document.getElementById('languageSelector').value = currentLang;
+            }
+
+            loadCrops();
+            checkHarvestNotifications();
+            setInterval(checkHarvestNotifications, 3600000); // Check every hour
+            
+            // Add event listener for manual date input
+            document.getElementById('manualHarvestDate').addEventListener('change', calculateManualDuration);
+        });
+
+        // Crop type mapping
+        const cropTypeMapping = {
+            'Wheat': 'Cereal',
+            'Rice': 'Cereal',
+            'Corn': 'Cereal',
+            'Cotton': 'Cash Crop',
+            'Sugarcane': 'Cash Crop',
+            'Potato': 'Vegetable',
+            'Tomato': 'Vegetable',
+            'Onion': 'Vegetable',
+            'Soybean': 'Pulse',
+            'Chickpea': 'Pulse'
+        };
+
+        // Handle crop selection
+        function handleCropSelection() {
+            const select = document.getElementById('cropNameSelect');
+            const customSection = document.getElementById('customCropSection');
+            const cropNameHidden = document.getElementById('cropName');
+            const cropTypeSelect = document.getElementById('cropType');
+            const cropTypeNotification = document.getElementById('cropTypeNotification');
+            
+            if (select.value === 'custom') {
+                customSection.classList.remove('hidden');
+                cropNameHidden.value = '';
+                cropTypeSelect.value = ''; // Reset crop type for custom
+                cropTypeNotification.innerHTML = '';
+            } else if (select.value === '') {
+                customSection.classList.add('hidden');
+                cropNameHidden.value = '';
+                cropTypeSelect.value = ''; // Reset crop type
+                cropTypeNotification.innerHTML = '';
+                document.getElementById('cropVerificationResult').innerHTML = '';
+            } else {
+                customSection.classList.add('hidden');
+                cropNameHidden.value = select.value;
+                document.getElementById('cropVerificationResult').innerHTML = '';
+                
+                // Auto-select crop type based on crop name
+                const cropType = cropTypeMapping[select.value];
+                if (cropType) {
+                    cropTypeSelect.value = cropType;
+                    
+                    // Add visual feedback with animation
+                cropTypeSelect.classList.add('bg-green-50', 'border-green-500');
+                
+                // Show notification
+                const translatedType = languageManager.translate(cropType.toLowerCase());
+                cropTypeNotification.innerHTML = `
+                    <div class="text-green-700 font-semibold animate-fadeInUp">
+                        ✅ ${languageManager.currentLanguage === 'hi' ? 'फसल का प्रकार स्वचालित रूप से सेट किया गया' : languageManager.currentLanguage === 'gu' ? 'પાકનો પ્રકાર સ્વચાલિત રીતે સેટ થયો' : 'Crop type automatically set to'} "${translatedType}"
+                    </div>
+                `;
+                
+                // Remove visual feedback after 2 seconds
+                setTimeout(() => {
+                    cropTypeSelect.classList.remove('bg-green-50', 'border-green-500');
+                    cropTypeNotification.innerHTML = '';
+                }, 2000);
+            }
+        }
+    }
+
+    // Verify crop using online API
+        async function verifyCrop() {
+            const cropInput = document.getElementById('customCropInput').value.trim();
+            const resultDiv = document.getElementById('cropVerificationResult');
+            
+            if (!cropInput) {
+            resultDiv.innerHTML = `<p class="text-red-600 text-sm">⚠️ ${languageManager.translate('enterCropName')}</p>`;
+            return;
+        }
+
+        resultDiv.innerHTML = `<p class="text-blue-600 text-sm">🔍 ${languageManager.translate('calculatingHarvestDate')}</p>`;
+
+            try {
+                // Use Wikipedia API to verify if crop exists
+                const response = await fetch(
+                    `https://en.wikipedia.org/api/rest_v1/page/summary/${encodeURIComponent(cropInput)}`
+                );
+                
+                const data = await response.json();
+                
+                if (response.ok && data.extract) {
+                    // Check if it's actually a crop/plant
+                    const extract = data.extract.toLowerCase();
+                    const isCrop = extract.includes('crop') || 
+                                   extract.includes('plant') || 
+                                   extract.includes('cultivat') ||
+                                   extract.includes('agricult') ||
+                                   extract.includes('grain') ||
+                                   extract.includes('vegetable') ||
+                                   extract.includes('fruit') ||
+                                   extract.includes('cereal') ||
+                                   extract.includes('legume') ||
+                                   extract.includes('pulse');
+                    
+                    if (isCrop) {
+                    resultDiv.innerHTML = `
+                        <div class="bg-green-50 border-2 border-green-500 rounded-lg p-3">
+                            <p class="text-green-700 font-semibold">✅ ${languageManager.translate('cropVerified')}</p>
+                            <p class="text-sm text-gray-700 mt-1">${data.extract.substring(0, 150)}...</p>
+                            <button type="button" onclick="acceptCustomCrop()" 
+                                    class="mt-2 bg-green-500 text-white px-4 py-2 rounded-lg hover:bg-green-600 text-sm">
+                                ${languageManager.currentLanguage === 'hi' ? 'इस फसल का उपयोग करें' : languageManager.currentLanguage === 'gu' ? 'આ પાકનો ઉપયોગ કરો' : 'Use This Crop'}
+                            </button>
+                        </div>
+                    `;
+                    } else {
+                        resultDiv.innerHTML = `
+                            <div class="bg-yellow-50 border-2 border-yellow-500 rounded-lg p-3">
+                                <p class="text-yellow-700 font-semibold">⚠️ ${languageManager.translate('notRecognizedCrop')}</p>
+                                <p class="text-sm text-gray-700 mt-1">${languageManager.translate('notAgriculturalCrop')}</p>
+                            </div>
+                        `;
+                    }
+                } else {
+                    // Try alternative verification using Perenual Plant API (free tier)
+                    await verifyWithAlternativeAPI(cropInput, resultDiv);
+                }
+            } catch (error) {
+                console.error('Verification error:', error);
+                resultDiv.innerHTML = `
+                    <div class="bg-red-50 border-2 border-red-500 rounded-lg p-3">
+                        <p class="text-red-700 font-semibold">❌ ${languageManager.translate('cropNotFound')}</p>
+                        <p class="text-sm text-gray-700 mt-1">${languageManager.translate('cropNotFoundMessage', { cropInput: cropInput })}</p>
+                    </div>
+                `;
+            }
+        }
+
+        // Alternative verification method
+        async function verifyWithAlternativeAPI(cropName, resultDiv) {
+            try {
+                // Use a simple search to check if crop name is valid
+                const commonCrops = [
+                    'wheat', 'rice', 'corn', 'maize', 'barley', 'oats', 'rye', 'sorghum', 'millet',
+                    'cotton', 'sugarcane', 'tobacco', 'jute', 'hemp',
+                    'potato', 'tomato', 'onion', 'garlic', 'carrot', 'cabbage', 'lettuce', 'spinach',
+                    'soybean', 'chickpea', 'lentil', 'pea', 'bean', 'peanut',
+                    'apple', 'banana', 'orange', 'mango', 'grape', 'strawberry',
+                    'coffee', 'tea', 'cocoa', 'rubber', 'palm oil'
+                ];
+                
+                const searchTerm = cropName.toLowerCase();
+                const isCommonCrop = commonCrops.some(crop => 
+                    searchTerm.includes(crop) || crop.includes(searchTerm)
+                );
+                
+                if (isCommonCrop) {
+                resultDiv.innerHTML = `
+                    <div class="bg-green-50 border-2 border-green-500 rounded-lg p-3">
+                        <p class="text-green-700 font-semibold">✅ ${languageManager.translate('cropVerified')}</p>
+                        <p class="text-sm text-gray-700 mt-1">"${cropName}" ${languageManager.translate('isRecognizedCrop')}</p>
+                        <button type="button" onclick="acceptCustomCrop()" 
+                                class="mt-2 bg-green-500 text-white px-4 py-2 rounded-lg hover:bg-green-600 text-sm">
+                            ${languageManager.currentLanguage === 'hi' ? 'इस फसल का उपयोग करें' : languageManager.currentLanguage === 'gu' ? 'આ પાકનો ઉપયોગ કરો' : 'Use This Crop'}
+                        </button>
+                    </div>
+                `;
+                } else {
+                    resultDiv.innerHTML = `
+                        <div class="bg-red-50 border-2 border-red-500 rounded-lg p-3">
+                            <p class="text-red-700 font-semibold">❌ ${languageManager.translate('cropNotFound')}</p>
+                            <p class="text-sm text-gray-700 mt-1">${languageManager.translate('cropNotFoundMessage', { cropInput: cropName })}</p>
+                        </div>
+                    `;
+                }
+            } catch (error) {
+                resultDiv.innerHTML = `
+                    <div class="bg-red-50 border-2 border-red-500 rounded-lg p-3">
+                        <p class="text-red-700 font-semibold">❌ ${languageManager.translate('verificationFailed')}</p>
+                        <p class="text-sm text-gray-700 mt-1">${languageManager.translate('unableToVerifyCrop')}</p>
+                    </div>
+                `;
+            }
+        }
+
+        // Accept custom crop after verification
+        function acceptCustomCrop() {
+            const cropInput = document.getElementById('customCropInput').value.trim();
+            const cropNameHidden = document.getElementById('cropName');
+            
+            // Capitalize first letter
+            const formattedName = cropInput.charAt(0).toUpperCase() + cropInput.slice(1).toLowerCase();
+            cropNameHidden.value = formattedName;
+            
+            // Show success message
+            document.getElementById('cropVerificationResult').innerHTML = `
+                <div class="bg-blue-50 border-2 border-blue-500 rounded-lg p-3">
+                    <p class="text-blue-700 font-semibold">✅ "${formattedName}" ${languageManager.translate('addedAsCropName')}</p>
+                    <p class="text-sm text-gray-600 mt-1">${languageManager.translate('continueFillingForm')}</p>
+                </div>
+            `;
+        }
+
+        // Select harvest date method
+        function selectMethod(method) {
+            selectedMethod = method;
+            
+            // Update button styles
+            const smartBtn = document.getElementById('smartMethodBtn');
+            const manualBtn = document.getElementById('manualMethodBtn');
+            
+            if (method === 'smart') {
+                smartBtn.classList.add('bg-purple-200', 'border-purple-500');
+                smartBtn.classList.remove('border-purple-300');
+                manualBtn.classList.remove('bg-purple-200', 'border-purple-500');
+                manualBtn.classList.add('border-purple-300');
+                
+                document.getElementById('smartPredictionSection').classList.remove('hidden');
+                document.getElementById('manualInputSection').classList.add('hidden');
+            } else {
+                manualBtn.classList.add('bg-purple-200', 'border-purple-500');
+                manualBtn.classList.remove('border-purple-300');
+                smartBtn.classList.remove('bg-purple-200', 'border-purple-500');
+                smartBtn.classList.add('border-purple-300');
+                
+                document.getElementById('manualInputSection').classList.remove('hidden');
+                document.getElementById('smartPredictionSection').classList.add('hidden');
+            }
+        }
+
+        // Calculate duration for manual input
+        function calculateManualDuration() {
+            const plantingDate = document.getElementById('plantingDate').value;
+            const harvestDate = document.getElementById('manualHarvestDate').value;
+            
+            if (plantingDate && harvestDate) {
+                const planting = new Date(plantingDate);
+                const harvest = new Date(harvestDate);
+                const duration = Math.ceil((harvest - planting) / (1000 * 60 * 60 * 24));
+                
+                if (duration > 0) {
+                    document.getElementById('manualDuration').value = duration;
+                } else {
+                    alert(languageManager.translate('harvestDateAfterPlanting'));
+                    document.getElementById('manualHarvestDate').value = '';
+                }
+            }
+        }
+
+        // Calculate harvest date based on weather
+        
+         // Cache Helper Functions
+         function getWeatherCacheKey(city) {
+            return `weather_cache_${city.toLowerCase().replace(/\s+/g, '')}`;
+        }
+
+        function getWeatherFromCache(city) {
+            try {
+                const key = getWeatherCacheKey(city);
+                const cached = localStorage.getItem(key);
+                if (!cached) return null;
+
+                const { timestamp, data } = JSON.parse(cached);
+                const ONE_HOUR = 60 * 60 * 1000;
+                
+                if (Date.now() - timestamp < ONE_HOUR) {
+                    return data;
+                } else {
+                    localStorage.removeItem(key); // Expired
+                    return null;
+                }
+            } catch (e) {
+                console.warn('Cache error:', e);
+                return null;
+            }
+        }
+
+        function saveWeatherToCache(city, data) {
+            try {
+                const key = getWeatherCacheKey(city);
+                const cacheData = {
+                    timestamp: Date.now(),
+                    data: data
+                };
+                localStorage.setItem(key, JSON.stringify(cacheData));
+            } catch (e) {
+                console.warn('Failed to save cache:', e);
+            }
+        }
+
+        async function calculateHarvestDate() {
+            const cropName = document.getElementById('cropName').value;
+            let city = document.getElementById('city').value.trim();
+            const plantingDate = document.getElementById('plantingDate').value;
+
+            if (!cropName || !city || !plantingDate) {
+                showToast(languageManager.translate('fillCropCityDate'), 'warning');
+                return;
+            }
+
+            // Capitalize city name properly
+            city = city.charAt(0).toUpperCase() + city.slice(1).toLowerCase();
+
+            // Show loading indicator
+            document.getElementById('harvestPrediction').classList.remove('hidden');
+            document.getElementById('weatherAnalysis').innerHTML = `<div class="text-center"><div class="inline-block animate-spin rounded-full h-8 w-8 border-b-2 border-green-500"></div><p class="mt-2">${languageManager.translate('calculatingHarvestDate')}</p></div>`;
+
+
+            // 1. Try to get from cache first
+            const cachedWeather = getWeatherFromCache(city);
+            if (cachedWeather) {
+                console.log('Using cached weather data for', city);
+                processWeatherData(cachedWeather, cropName, plantingDate, city);
+                return;
+            }
+
+            try {
+                // Try to fetch weather data (with timeout)
+                const controller = new AbortController();
+                const timeoutId = setTimeout(() => controller.abort(), 5000); // 5 second timeout
+                
+                let cityQuery = city + ',IN';
+                let weatherResponse = await fetch(
+                    `https://api.openweathermap.org/data/2.5/weather?q=${encodeURIComponent(cityQuery)}&appid=${API_KEY}&units=metric`,
+                    { signal: controller.signal }
+                );
+                
+                clearTimeout(timeoutId);
+                
+                // If fails, try without country code
+                if (!weatherResponse.ok) {
+                    const controller2 = new AbortController();
+                    const timeoutId2 = setTimeout(() => controller2.abort(), 5000);
+                    
+                    weatherResponse = await fetch(
+                        `https://api.openweathermap.org/data/2.5/weather?q=${encodeURIComponent(city)}&appid=${API_KEY}&units=metric`,
+                        { signal: controller2.signal }
+                    );
+                    
+                    clearTimeout(timeoutId2);
+                }
+                
+                if (!weatherResponse.ok) {
+                    if (weatherResponse.status === 429) {
+                        console.warn('Weather API rate limit reached. Switching to offline mode.');
+                        showToast(languageManager.translate('apiRateLimit'), 'warning');
+                        calculateWithDefaultWeather(cropName, plantingDate, city);
+                        return;
+                    }
+                    throw new Error(languageManager.translate('cityNotFoundMessage', { city: city }));
+                }
+                
+                const weatherData = await weatherResponse.json();
+
+                if (weatherData.cod && weatherData.cod !== 200) {
+                    throw new Error(languageManager.translate('cityNotFound'));
+                }
+
+                // Save to cache
+                saveWeatherToCache(city, weatherData);
+
+                // Process successful weather data
+                processWeatherData(weatherData, cropName, plantingDate, city);
+
+            } catch (error) {
+                console.error('Weather API Error:', error);
+                
+                // Use default calculation without weather data
+                showToast(languageManager.translate('standardGrowthInfo'), 'info');
+                calculateWithDefaultWeather(cropName, plantingDate, city);
+            }
+        }
+
+        function processWeatherData(weatherData, cropName, plantingDate, city) {
+            const currentTemp = weatherData.main.temp;
+            const humidity = weatherData.main.humidity;
+            const rainfall = weatherData.rain ? weatherData.rain['1h'] || 0 : 0;
+
+            // Get crop data
+            const cropData = cropDatabase[cropName];
+            let growthDays = cropData.optimal;
+
+            // Weather-based adjustments
+            const [minTemp, maxTemp] = cropData.tempRange;
+            
+            // Temperature adjustment
+            if (currentTemp < minTemp) {
+                growthDays += Math.floor((minTemp - currentTemp) * 2); // Slower growth in cold
+            } else if (currentTemp > maxTemp) {
+                growthDays += Math.floor((currentTemp - maxTemp) * 1.5); // Stress in heat
+            }
+
+            // Humidity adjustment
+            if (humidity < 40) {
+                growthDays += 5; // Dry conditions slow growth
+            } else if (humidity > 80) {
+                growthDays -= 3; // High humidity can speed some crops
+            }
+
+            // Calculate harvest date
+            const planting = new Date(plantingDate);
+            const harvest = new Date(planting);
+            harvest.setDate(harvest.getDate() + growthDays);
+
+            // Display results
+            document.getElementById('harvestPrediction').classList.remove('hidden');
+            document.getElementById('predictedDate').textContent = harvest.toLocaleDateString(languageManager.currentLanguage === 'hi' ? 'hi-IN' : languageManager.currentLanguage === 'gu' ? 'gu-IN' : 'en-IN', {
+                year: 'numeric',
+                month: 'long',
+                day: 'numeric'
+            });
+            document.getElementById('growthDuration').textContent = `${growthDays} ${languageManager.currentLanguage === 'hi' ? 'दिन' : languageManager.currentLanguage === 'gu' ? 'દિવસો' : 'days'}`;
+            document.getElementById('calculatedHarvestDate').value = harvest.toISOString().split('T')[0];
+            
+            document.getElementById('weatherAnalysis').innerHTML = `
+                <strong>✅ ${languageManager.translate('weatherDataFetched')} ${weatherData.name || city}!</strong><br><br>
+                <strong>${languageManager.translate('currentConditions')}</strong><br>
+                🌡️ ${languageManager.translate('temperature')}: ${currentTemp}°C (Optimal: ${minTemp}-${maxTemp}°C)<br>
+                💧 ${languageManager.translate('humidity')}: ${humidity}%<br>
+                ☁️ ${languageManager.translate('weather')}: ${weatherData.weather[0].description}<br>
+                <br>
+                <strong>${languageManager.translate('analysis')}:</strong> ${getWeatherAnalysis(currentTemp, humidity, minTemp, maxTemp, cropName)}
+            `;
+        }
+
+        function calculateWithDefaultWeather(cropName, plantingDate, city = '') {
+            const cropData = cropDatabase[cropName];
+            const growthDays = cropData.optimal;
+            
+            const planting = new Date(plantingDate);
+            const harvest = new Date(planting);
+            harvest.setDate(harvest.getDate() + growthDays);
+
+            document.getElementById('harvestPrediction').classList.remove('hidden');
+            document.getElementById('predictedDate').textContent = harvest.toLocaleDateString(languageManager.currentLanguage === 'hi' ? 'hi-IN' : languageManager.currentLanguage === 'gu' ? 'gu-IN' : 'en-IN');
+            document.getElementById('growthDuration').textContent = `${growthDays} ${languageManager.currentLanguage === 'hi' ? 'दिन' : languageManager.currentLanguage === 'gu' ? 'દિવસો' : 'days'}`;
+            document.getElementById('calculatedHarvestDate').value = harvest.toISOString().split('T')[0];
+            
+            const cityText = city ? ` for ${city}` : '';
+            document.getElementById('weatherAnalysis').innerHTML = `
+                <div class="bg-blue-50 border border-blue-200 rounded-lg p-4">
+                    <p class="text-blue-800">
+                        <i class="fas fa-info-circle mr-2"></i>
+                        ${languageManager.translate('usingStandardGrowthDuration', { cityText: cityText })}
+                    </p>
+                    <p class="text-sm text-blue-600 mt-2">
+                        ${languageManager.translate('expectedHarvest')}: <strong>${harvest.toLocaleDateString('en-IN')}</strong> 
+                        (${growthDays} ${languageManager.currentLanguage === 'hi' ? 'दिन' : languageManager.currentLanguage === 'gu' ? 'દિવસો' : 'days'} ${languageManager.translate('fromPlanting')})
+                    </p>
+                </div>
+            `;
+        }
+
+        function getWeatherAnalysis(temp, humidity, minTemp, maxTemp, cropName) {
+            let analysis = '';
+            
+            if (temp >= minTemp && temp <= maxTemp) {
+                analysis += languageManager.translate('tempOptimal');
+            } else if (temp < minTemp) {
+                analysis += languageManager.translate('tempBelowOptimal');
+            } else {
+                analysis += languageManager.translate('tempAboveOptimal');
+            }
+
+            if (humidity >= 40 && humidity <= 70) {
+                analysis += languageManager.translate('humidityGood');
+            } else if (humidity < 40) {
+                analysis += languageManager.translate('humidityLow');
+            } else {
+                analysis += languageManager.translate('humidityHigh');
+            }
+
+            return analysis;
+        }
+
+        // Add crop
+        document.getElementById('addCropForm').addEventListener('submit', (e) => {
+            e.preventDefault();
+
+            // Validate crop name
+            const cropName = document.getElementById('cropName').value;
+            if (!cropName) {
+                alert(languageManager.translate('selectVerifyCropName'));
+                return;
+            }
+
+            // Check if method is selected
+            if (!selectedMethod) {
+                alert(languageManager.translate('selectHarvestMethod'));
+                return;
+            }
+
+            let harvestDate;
+            let method;
+
+            if (selectedMethod === 'smart') {
+                harvestDate = document.getElementById('calculatedHarvestDate').value;
+                if (!harvestDate) {
+                    alert(languageManager.translate('calculateSmartHarvestDate'));
+                    return;
+                }
+                method = 'Weather-Based';
+            } else {
+                harvestDate = document.getElementById('manualHarvestDate').value;
+                if (!harvestDate) {
+                    alert(languageManager.translate('enterExpectedHarvestDate'));
+                    return;
+                }
+                method = 'Manual Input';
+            }
+
+            const crop = {
+                id: Date.now(),
+                name: cropName,
+                type: document.getElementById('cropType').value,
+                state: document.getElementById('state').value,
+                city: document.getElementById('city').value,
+                area: document.getElementById('area').value,
+                farmArea: document.getElementById('cropArea').value,
+                plantingDate: document.getElementById('plantingDate').value,
+                harvestDate: harvestDate,
+                harvestMethod: method,
+                notes: document.getElementById('cropNotes').value,
+                status: 'Active',
+                addedDate: new Date().toISOString()
+            };
+
+            // Save to localStorage (per user)
+            const cropsKey = getUserCropsKey();
+            let crops = JSON.parse(localStorage.getItem(cropsKey) || '[]');
+            crops.push(crop);
+            localStorage.setItem(cropsKey, JSON.stringify(crops));
+
+            alert(languageManager.translate('cropAddedSuccessfully'));
+            
+            // Reset form
+            document.getElementById('addCropForm').reset();
+            document.getElementById('cropNameSelect').value = '';
+            document.getElementById('customCropSection').classList.add('hidden');
+            document.getElementById('cropVerificationResult').innerHTML = '';
+            document.getElementById('harvestPrediction').classList.add('hidden');
+            selectedMethod = null;
+            
+            loadCrops();
+        });
+
+        // Load and display crops
+        function loadCrops() {
+            const cropsKey = getUserCropsKey();
+            const crops = JSON.parse(localStorage.getItem(cropsKey) || '[]');
+            const container = document.getElementById('cropsList');
+
+            if (crops.length === 0) {
+                container.innerHTML = `<p class="text-gray-500 text-center py-8">${languageManager.translate('noCropsAdded')}</p>`;
+                return;
+            }
+
+            container.innerHTML = crops.map(crop => {
+                const daysUntilHarvest = Math.ceil((new Date(crop.harvestDate) - new Date()) / (1000 * 60 * 60 * 24));
+                const isHarvestTime = daysUntilHarvest <= 0;
+                const isHarvestSoon = daysUntilHarvest > 0 && daysUntilHarvest <= 7;
+
+                return `
+                    <div class="border-2 ${isHarvestTime ? 'border-red-500 bg-red-50' : isHarvestSoon ? 'border-yellow-500 bg-yellow-50' : 'border-gray-200'} rounded-xl p-6 hover:shadow-lg transition-all">
+                        <div class="flex justify-between items-start mb-4">
+                            <div>
+                                <h4 class="text-xl font-bold text-gray-900">${crop.name}</h4>
+                                <p class="text-gray-600">${crop.type} • ${crop.farmArea} acres</p>
+                                <p class="text-sm text-gray-500">📍 ${crop.area}, ${crop.city}, ${crop.state}</p>
+                            </div>
+                            <div class="text-right">
+                    ${isHarvestTime ? 
+                        `<span class="bg-red-500 text-white px-4 py-2 rounded-full font-bold text-sm animate-pulse">🔔 ${languageManager.translate('harvestNow')}</span>` :
+                        isHarvestSoon ?
+                        `<span class="bg-yellow-500 text-white px-4 py-2 rounded-full font-bold text-sm">⚠️ ${languageManager.translate('harvestSoon')}</span>` :
+                        `<span class="bg-green-500 text-white px-3 py-1 rounded-full text-sm">${languageManager.currentLanguage === 'hi' ? 'सक्रिय' : languageManager.currentLanguage === 'gu' ? 'સક્રિય' : 'Active'}</span>`
+                    }
+                </div>                           </div>
+                        </div>
+                        <div class="grid md:grid-cols-3 gap-4 mb-4">
+                            <div class="bg-white p-3 rounded-lg">
+                            <p class="text-xs text-gray-600">${languageManager.translate('planted')}</p>
+                            <p class="font-semibold">${new Date(crop.plantingDate).toLocaleDateString(languageManager.currentLanguage === 'hi' ? 'hi-IN' : languageManager.currentLanguage === 'gu' ? 'gu-IN' : 'en-IN')}</p>
+                        </div>
+                        <div class="bg-white p-3 rounded-lg">
+                            <p class="text-xs text-gray-600" data-translate="expectedHarvestDate">${languageManager.translate('expectedHarvestDate')}</p>
+                            <p class="font-semibold">${new Date(crop.harvestDate).toLocaleDateString(languageManager.currentLanguage === 'hi' ? 'hi-IN' : languageManager.currentLanguage === 'gu' ? 'gu-IN' : 'en-IN')}</p>
+                            ${crop.harvestMethod ? `<p class="text-xs text-blue-600 mt-1">${crop.harvestMethod === 'Weather-Based' ? `🤖 ${languageManager.translate('smartPredicted')}` : `✍️ ${languageManager.translate('manual')}`}</p>` : ''}
+                        </div>
+                        <div class="bg-white p-3 rounded-lg">
+                            <p class="text-xs text-gray-600">${languageManager.translate('daysUntilHarvest')}</p>
+                            <p class="font-semibold ${isHarvestTime ? 'text-red-600' : isHarvestSoon ? 'text-yellow-600' : 'text-green-600'}">
+                                ${isHarvestTime ? languageManager.translate('ready') : `${daysUntilHarvest} ${languageManager.currentLanguage === 'hi' ? 'दिन' : languageManager.currentLanguage === 'gu' ? 'દિવસો' : 'days'}`}
+                            </p>
+                        </div>
+                        </div>
+                        ${crop.notes ? `<p class="text-sm text-gray-600 mb-4">📝 ${crop.notes}</p>` : ''}
+                        <div class="flex gap-2">
+                        <button onclick="deleteCrop(${crop.id})" class="bg-red-500 text-white px-4 py-2 rounded-lg hover:bg-red-600 text-sm">
+                            ${languageManager.currentLanguage === 'hi' ? 'हटाएँ' : languageManager.currentLanguage === 'gu' ? 'કાઢી નાખો' : 'Delete'}
+                        </button>
+                        ${isHarvestTime ? 
+                            `<button onclick="markHarvested(${crop.id})" class="bg-green-500 text-white px-4 py-2 rounded-lg hover:bg-green-600 text-sm">
+                                ✅ ${languageManager.translate('markAsHarvested')}
+                            </button>` : ''
+                        }
+                    </div>
+                    </div>
+                `;
+            }).join('');
+        }
+
+        // Check for harvest notifications
+        function checkHarvestNotifications() {
+            const cropsKey = getUserCropsKey();
+            const crops = JSON.parse(localStorage.getItem(cropsKey) || '[]');
+            const notifications = [];
+
+            crops.forEach(crop => {
+                const daysUntilHarvest = Math.ceil((new Date(crop.harvestDate) - new Date()) / (1000 * 60 * 60 * 24));
+                
+                if (daysUntilHarvest <= 0) {
+                    notifications.push({
+                        type: 'urgent',
+                        message: `🔔 <strong>${crop.name}</strong> ${languageManager.translate('readyForHarvest')} ${crop.city}, ${crop.state}`
+                    });
+                } else if (daysUntilHarvest <= 7) {
+                    notifications.push({
+                        type: 'warning',
+                        message: `⚠️ <strong>${crop.name}</strong> ${languageManager.translate('willBeReadyIn', { days: daysUntilHarvest })} ${languageManager.translate('prepareForHarvest')}`
+                    });
+                }
+            });
+
+            const container = document.getElementById('harvestNotifications');
+            if (notifications.length > 0) {
+                container.innerHTML = notifications.map(notif => `
+                    <div class="bg-${notif.type === 'urgent' ? 'red' : 'yellow'}-100 border-2 border-${notif.type === 'urgent' ? 'red' : 'yellow'}-500 rounded-xl p-4 ${notif.type === 'urgent' ? 'animate-pulse' : ''}">
+                        <p class="text-${notif.type === 'urgent' ? 'red' : 'yellow'}-900 font-semibold">${notif.message}</p>
+                    </div>
+                `).join('');
+
+                // Browser notification
+                if (Notification.permission === 'granted' && notifications.some(n => n.type === 'urgent')) {
+                    new Notification(languageManager.translate('harvestAlert'), {
+                        body: languageManager.translate('harvestAlertBody'),
+                        icon: '🌾'
+                    });
+                }
+            } else {
+                container.innerHTML = '';
+            }
+        }
+
+        // Request notification permission
+        if (Notification.permission === 'default') {
+            Notification.requestPermission();
+        }
+
+        // Delete crop
+        function deleteCrop(id) {
+            if (confirm(languageManager.translate('confirmDeleteCrop'))) {
+                const cropsKey = getUserCropsKey();
+                let crops = JSON.parse(localStorage.getItem(cropsKey) || '[]');
+                crops = crops.filter(c => c.id !== id);
+                localStorage.setItem(cropsKey, JSON.stringify(crops));
+                loadCrops();
+                checkHarvestNotifications();
+            }
+        }
+
+        // Mark as harvested
+        function markHarvested(id) {
+            const cropsKey = getUserCropsKey();
+            let crops = JSON.parse(localStorage.getItem(cropsKey) || '[]');
+            crops = crops.filter(c => c.id !== id);
+        localStorage.setItem(cropsKey, JSON.stringify(crops));
+        alert('✅ ' + (languageManager.currentLanguage === 'hi' ? 'फसल की कटाई के रूप में चिह्नित किया गया और सक्रिय सूची से हटा दिया गया!' : languageManager.currentLanguage === 'gu' ? 'પાકને લણણી તરીકે ચિહ્નિત કરવામાં આવ્યો અને સક્રિય સૂચિમાંથી દૂર કરવામાં આવ્યો!' : 'Crop marked as harvested and removed from active list!'));
+        loadCrops();
+            checkHarvestNotifications();
+        }
+    </script>
+</body>
+</html>

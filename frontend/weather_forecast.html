@@ -1,0 +1,697 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Weather Forecast - AgriAdvisor</title>
+    
+    <!-- Favicon -->
+    <link rel="icon" href="data:image/svg+xml,<svg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 100 100%22><text y=%22.9em%22 font-size=%2290%22>🌤️</text></svg>">
+    <link rel="apple-touch-icon" href="data:image/svg+xml,<svg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 100 100%22><text y=%22.9em%22 font-size=%2290%22>🌤️</text></svg>">
+    
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="language-json.js"></script>
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    colors: {
+                        primary: '#4CAF50',
+                        'primary-dark': '#45a049',
+                    }
+                }
+            }
+        }
+    </script>
+    <style>
+        /* Smooth Animations */
+        @keyframes fadeInUp {
+            from {
+                opacity: 0;
+                transform: translateY(30px);
+            }
+            to {
+                opacity: 1;
+                transform: translateY(0);
+            }
+        }
+        
+        @keyframes slideInRight {
+            from {
+                opacity: 0;
+                transform: translateX(-30px);
+            }
+            to {
+                opacity: 1;
+                transform: translateX(0);
+            }
+        }
+        
+        @keyframes pulse {
+            0%, 100% {
+                transform: scale(1);
+            }
+            50% {
+                transform: scale(1.05);
+            }
+        }
+        
+        .animate-fadeInUp {
+            animation: fadeInUp 0.6s ease-out;
+        }
+        
+        .animate-slideInRight {
+            animation: slideInRight 0.5s ease-out;
+        }
+        
+        .animate-delay-100 {
+            animation-delay: 0.1s;
+            animation-fill-mode: both;
+        }
+        
+        .animate-delay-200 {
+            animation-delay: 0.2s;
+            animation-fill-mode: both;
+        }
+        
+        .animate-delay-300 {
+            animation-delay: 0.3s;
+            animation-fill-mode: both;
+        }
+        
+        .animate-delay-400 {
+            animation-delay: 0.4s;
+            animation-fill-mode: both;
+        }
+        
+        /* Hover Effects */
+        .hover-lift {
+            transition: all 0.3s ease;
+        }
+        
+        .hover-lift:hover {
+            transform: translateY(-5px);
+            box-shadow: 0 20px 25px -5px rgba(0, 0, 0, 0.1);
+        }
+        
+        /* Input Focus Animation */
+        input:focus, select:focus {
+            animation: pulse 0.5s ease-in-out;
+        }
+        
+        /* Button Ripple Effect */
+        .btn-ripple {
+            position: relative;
+            overflow: hidden;
+        }
+        
+        .btn-ripple::after {
+            content: '';
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            width: 0;
+            height: 0;
+            border-radius: 50%;
+            background: rgba(255, 255, 255, 0.5);
+            transform: translate(-50%, -50%);
+            transition: width 0.6s, height 0.6s;
+        }
+        
+        .btn-ripple:active::after {
+            width: 300px;
+            height: 300px;
+        }
+        
+        .transition-all {
+            transition: all 0.3s ease;
+        }
+    </style>
+</head>
+<body class="min-h-screen bg-gradient-to-br from-blue-50 to-cyan-50">
+    <!-- Navigation -->
+    <nav class="bg-white shadow-lg animate-fadeInUp">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+            <div class="flex justify-between items-center h-16">
+                <div class="flex items-center space-x-4">
+                    <h1 class="text-2xl font-bold text-primary">🌾 AgriAdvisor</h1>
+                    <span class="text-gray-600">|</span>
+                    <span class="text-lg font-semibold text-gray-700">Weather Forecast</span>
+                    <span class="text-gray-400">|</span>
+                    <!-- Language Selector -->
+                    <select id="languageSelector" 
+                            class="bg-white px-3 py-1.5 rounded-lg border-2 border-gray-200 font-semibold text-gray-700 cursor-pointer hover:border-blue-600 transition-all text-sm">
+                        <option value="en">🇬🇧 English</option>
+                        <option value="hi">🇮🇳 हिंदी</option>
+                        <option value="gu">🇮🇳 ગુજરાતી</option>
+                    </select>
+                </div>
+                <div class="flex items-center space-x-4">
+                    <a href="dashboard_simple.html" class="text-primary hover:text-primary-dark font-semibold">← Back to Dashboard</a>
+                </div>
+            </div>
+        </div>
+    </nav>
+
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
+        <!-- Header -->
+        <div class="bg-gradient-to-r from-blue-500 to-cyan-500 rounded-3xl shadow-2xl p-10 text-white mb-8">
+            <h2 class="text-5xl font-bold mb-2">🌤️ Weather Forecast</h2>
+            <p class="text-xl opacity-90">7-day weather predictions for smart farming decisions</p>
+        </div>
+
+        <!-- Location Input -->
+        <div class="bg-white rounded-2xl shadow-xl p-6 mb-8 animate-fadeInUp">
+            <div class="flex items-center space-x-4">
+                <div class="flex-1">
+                    <label class="block text-gray-700 font-semibold mb-2">📍 Enter Your Location</label>
+                    <input type="text" id="locationInput" placeholder="Try: Mumbai, Delhi, Bangalore, Chennai, Kolkata, Pune" 
+                           class="w-full px-4 py-3 border-2 border-gray-300 rounded-lg focus:border-primary outline-none transition-all"
+                           onkeypress="if(event.key==='Enter') getWeather()">
+                    <div class="flex flex-wrap gap-2 mt-2">
+                        <span class="text-xs text-gray-600">💡 Popular cities:</span>
+                        <button onclick="setLocation('Mumbai')" class="text-xs bg-blue-100 text-blue-700 px-2 py-1 rounded hover:bg-blue-200">Mumbai</button>
+                        <button onclick="setLocation('Delhi')" class="text-xs bg-blue-100 text-blue-700 px-2 py-1 rounded hover:bg-blue-200">Delhi</button>
+                        <button onclick="setLocation('Bangalore')" class="text-xs bg-blue-100 text-blue-700 px-2 py-1 rounded hover:bg-blue-200">Bangalore</button>
+                        <button onclick="setLocation('Chennai')" class="text-xs bg-blue-100 text-blue-700 px-2 py-1 rounded hover:bg-blue-200">Chennai</button>
+                        <button onclick="setLocation('Kolkata')" class="text-xs bg-blue-100 text-blue-700 px-2 py-1 rounded hover:bg-blue-200">Kolkata</button>
+                        <button onclick="setLocation('Pune')" class="text-xs bg-blue-100 text-blue-700 px-2 py-1 rounded hover:bg-blue-200">Pune</button>
+                        <button onclick="loadDemoData('Test City')" class="text-xs bg-green-100 text-green-700 px-2 py-1 rounded hover:bg-green-200">🧪 Test Demo</button>
+                    </div>
+                </div>
+                <div class="flex items-end space-x-2">
+                    <button onclick="getWeather()" class="bg-gradient-to-r from-primary to-primary-dark text-white font-bold py-3 px-8 rounded-lg hover:shadow-lg transition-all btn-ripple">
+                        🔍 Get Weather
+                    </button>
+                    <button onclick="getCurrentLocation()" class="bg-blue-500 hover:bg-blue-600 text-white font-bold py-3 px-6 rounded-lg transition-all btn-ripple">
+                        📍 Use My Location
+                    </button>
+                </div>
+            </div>
+        </div>
+
+        <!-- Current Weather -->
+        <div id="currentWeather" class="hidden bg-white rounded-2xl shadow-xl p-8 mb-8 animate-fadeInUp">
+            <h3 class="text-2xl font-bold text-gray-900 mb-6">Current Weather</h3>
+            <div class="grid md:grid-cols-4 gap-6">
+                <div class="text-center hover-lift">
+                    <div id="currentIcon" class="text-6xl mb-2">🌤️</div>
+                    <div id="currentTemp" class="text-4xl font-bold text-gray-900">--°C</div>
+                    <div id="currentDesc" class="text-gray-600">Loading...</div>
+                </div>
+                <div class="bg-blue-50 rounded-xl p-4 hover-lift animate-fadeInUp animate-delay-100">
+                    <div class="text-3xl mb-2">💧</div>
+                    <div class="text-sm text-gray-600">Humidity</div>
+                    <div id="currentHumidity" class="text-2xl font-bold text-blue-600">--%</div>
+                </div>
+                <div class="bg-green-50 rounded-xl p-4 hover-lift animate-fadeInUp animate-delay-200">
+                    <div class="text-3xl mb-2">💨</div>
+                    <div class="text-sm text-gray-600">Wind Speed</div>
+                    <div id="currentWind" class="text-2xl font-bold text-green-600">-- km/h</div>
+                </div>
+                <div class="bg-purple-50 rounded-xl p-4 hover-lift animate-fadeInUp animate-delay-300">
+                    <div class="text-3xl mb-2">🌧️</div>
+                    <div class="text-sm text-gray-600">Rain Chance</div>
+                    <div id="currentRain" class="text-2xl font-bold text-purple-600">--%</div>
+                </div>
+            </div>
+        </div>
+
+        <!-- 7-Day Forecast -->
+        <div id="forecastSection" class="hidden bg-white rounded-2xl shadow-xl p-8 mb-8 animate-fadeInUp">
+            <h3 class="text-2xl font-bold text-gray-900 mb-6">7-Day Forecast</h3>
+            <div id="forecastCards" class="grid md:grid-cols-7 gap-4">
+                <!-- Forecast cards will be loaded here -->
+            </div>
+        </div>
+
+        <!-- Farming Recommendations -->
+        <div id="recommendations" class="hidden bg-white rounded-2xl shadow-xl p-8 animate-fadeInUp">
+            <h3 class="text-2xl font-bold text-gray-900 mb-6">🌾 Farming Recommendations</h3>
+            <div id="recommendationsList" class="space-y-4">
+                <!-- Recommendations will be loaded here -->
+            </div>
+        </div>
+
+        <!-- Loading -->
+        <div id="loading" class="hidden text-center py-12">
+            <div class="inline-block animate-spin rounded-full h-12 w-12 border-b-2 border-primary"></div>
+            <p class="mt-4 text-gray-600">Fetching weather data...</p>
+        </div>
+    </div>
+
+    <script>
+        // Check authentication
+        const token = localStorage.getItem('authToken');
+        if (!token) {
+            window.location.href = 'index.html';
+        }
+
+        // Open-Meteo API (Free, no API key required)
+        const API_URL = 'https://api.open-meteo.com/v1';
+        const GEOCODING_URL = 'https://geocoding-api.open-meteo.com/v1';
+
+        async function getWeather() {
+            let location = document.getElementById('locationInput').value.trim();
+            if (!location) {
+                alert('Please enter a location (e.g., Mumbai, Delhi, Bangalore)');
+                return;
+            }
+
+            // Store location for footer
+            localStorage.setItem('currentLocation', location);
+
+            document.getElementById('loading').classList.remove('hidden');
+            
+            try {
+                console.log(`🌤️ Fetching weather for: ${location}`);
+                
+                // Step 1: Get coordinates from location name
+                const geoResponse = await fetch(`${GEOCODING_URL}/search?name=${encodeURIComponent(location)}&count=1&language=en&format=json`);
+                
+                if (!geoResponse.ok) {
+                    throw new Error('Could not find location');
+                }
+                
+                const geoData = await geoResponse.json();
+                
+                if (!geoData.results || geoData.results.length === 0) {
+                    throw new Error(`Location "${location}" not found. Try: Mumbai, Delhi, Bangalore, Chennai, Kolkata, Pune, Hyderabad, Ahmedabad`);
+                }
+                
+                const place = geoData.results[0];
+                console.log(`✅ Found location: ${place.name}, ${place.country}`);
+                
+                // Step 2: Get weather data using coordinates
+                const weatherResponse = await fetch(
+                    `${API_URL}/forecast?latitude=${place.latitude}&longitude=${place.longitude}&current=temperature_2m,relative_humidity_2m,weather_code,wind_speed_10m,precipitation&daily=weather_code,temperature_2m_max,temperature_2m_min,precipitation_sum,precipitation_probability_max&timezone=auto`
+                );
+                
+                if (!weatherResponse.ok) {
+                    throw new Error('Could not fetch weather data');
+                }
+                
+                const weatherData = await weatherResponse.json();
+                console.log('✅ Weather data received');
+                
+                // Display weather
+                displayCurrentWeather(weatherData, place);
+                displayForecast(weatherData);
+                generateRecommendations(weatherData);
+                
+                // Update location input with found city name
+                document.getElementById('locationInput').value = `${place.name}, ${place.country}`;
+                
+                // Trigger footer update with location
+                if (window.loadFooterMarketPrices) {
+                    window.loadFooterMarketPrices(place.name);
+                }
+                
+                document.getElementById('loading').classList.add('hidden');
+                console.log('✅ Weather data loaded successfully');
+                
+            } catch (error) {
+                console.error('❌ Weather Error:', error);
+                
+                // Show user-friendly error message
+                const errorMsg = error.message.includes('not found') ? 
+                    error.message : 
+                    `Could not fetch weather data for "${location}". Please check your internet connection and try again.`;
+                
+                alert(`${errorMsg}\n\nShowing demo data for testing...`);
+                loadDemoData(location);
+                document.getElementById('loading').classList.add('hidden');
+            }
+        }
+
+        function displayCurrentWeather(data, place) {
+            document.getElementById('currentWeather').classList.remove('hidden');
+            
+            const temp = Math.round(data.current.temperature_2m);
+            const weatherCode = data.current.weather_code;
+            const icon = getWeatherIconFromCode(weatherCode);
+            const description = getWeatherDescription(weatherCode);
+            
+            document.getElementById('currentIcon').textContent = icon;
+            document.getElementById('currentTemp').textContent = `${temp}°C`;
+            document.getElementById('currentDesc').textContent = description;
+            document.getElementById('currentHumidity').textContent = `${data.current.relative_humidity_2m}%`;
+            document.getElementById('currentWind').textContent = `${Math.round(data.current.wind_speed_10m)} km/h`;
+            
+            // Rain chance based on precipitation
+            let rainDisplay = '0%';
+            if (data.current.precipitation > 0) {
+                rainDisplay = `${data.current.precipitation.toFixed(1)}mm`;
+            } else if (data.daily.precipitation_probability_max && data.daily.precipitation_probability_max[0]) {
+                rainDisplay = `${data.daily.precipitation_probability_max[0]}%`;
+            }
+            
+            document.getElementById('currentRain').textContent = rainDisplay;
+            
+            console.log(`🌤️ Current weather: ${temp}°C, ${description}, ${data.current.relative_humidity_2m}% humidity`);
+        }
+
+        function displayForecast(data) {
+            document.getElementById('forecastSection').classList.remove('hidden');
+            
+            const cardsHTML = data.daily.time.slice(0, 7).map((dateStr, index) => {
+                const date = new Date(dateStr);
+                const day = date.toLocaleDateString('en-US', { weekday: 'short' });
+                const tempMax = Math.round(data.daily.temperature_2m_max[index]);
+                const tempMin = Math.round(data.daily.temperature_2m_min[index]);
+                const weatherCode = data.daily.weather_code[index];
+                const icon = getWeatherIconFromCode(weatherCode);
+                const description = getWeatherDescription(weatherCode);
+                const rainChance = data.daily.precipitation_probability_max[index] || 0;
+                
+                return `
+                    <div class="bg-gradient-to-br from-blue-50 to-cyan-50 rounded-xl p-4 text-center hover:shadow-lg transition-all hover-lift">
+                        <div class="font-bold text-gray-700">${day}</div>
+                        <div class="text-4xl my-3">${icon}</div>
+                        <div class="text-2xl font-bold text-gray-900">${tempMax}°C</div>
+                        <div class="text-sm text-gray-600">${tempMin}°C</div>
+                        <div class="text-xs text-gray-600 mt-2">${description}</div>
+                        <div class="text-xs text-blue-600 mt-1">💧 ${rainChance}%</div>
+                    </div>
+                `;
+            }).join('');
+            
+            document.getElementById('forecastCards').innerHTML = cardsHTML;
+        }
+
+        function generateRecommendations(data) {
+            document.getElementById('recommendations').classList.remove('hidden');
+            
+            const recommendations = [];
+            const temp = data.current.temperature_2m;
+            const humidity = data.current.relative_humidity_2m;
+            const precipitation = data.current.precipitation;
+            const avgRainChance = data.daily.precipitation_probability_max.slice(0, 3).reduce((a, b) => a + b, 0) / 3;
+            
+            // Temperature-based recommendations
+            if (temp > 35) {
+                recommendations.push({
+                    icon: '🌡️',
+                    title: 'High Temperature Alert',
+                    desc: 'Increase irrigation frequency. Provide shade for sensitive crops. Avoid midday field work.',
+                    color: 'red'
+                });
+            } else if (temp < 10) {
+                recommendations.push({
+                    icon: '❄️',
+                    title: 'Cold Weather Warning',
+                    desc: 'Protect crops from frost. Cover sensitive plants. Delay planting of warm-season crops.',
+                    color: 'blue'
+                });
+            } else if (temp >= 20 && temp <= 30) {
+                recommendations.push({
+                    icon: '🌡️',
+                    title: 'Ideal Temperature',
+                    desc: 'Perfect conditions for most farming activities. Good time for planting and field work.',
+                    color: 'green'
+                });
+            }
+            
+            // Humidity-based recommendations
+            if (humidity > 80) {
+                recommendations.push({
+                    icon: '💧',
+                    title: 'High Humidity',
+                    desc: 'Risk of fungal diseases. Ensure good air circulation. Monitor for pests. Reduce irrigation.',
+                    color: 'purple'
+                });
+            } else if (humidity < 40) {
+                recommendations.push({
+                    icon: '🏜️',
+                    title: 'Low Humidity',
+                    desc: 'Dry conditions. Increase irrigation. Monitor soil moisture. Protect young plants.',
+                    color: 'orange'
+                });
+            }
+            
+            // Rain-based recommendations
+            if (precipitation > 5 || avgRainChance > 70) {
+                recommendations.push({
+                    icon: '🌧️',
+                    title: 'Heavy Rain Expected',
+                    desc: 'Postpone spraying operations. Ensure proper drainage. Harvest mature crops if possible.',
+                    color: 'blue'
+                });
+            } else if (precipitation === 0 && avgRainChance < 20) {
+                recommendations.push({
+                    icon: '☀️',
+                    title: 'Dry Conditions',
+                    desc: 'Good for harvesting and field operations. Increase irrigation. Monitor soil moisture.',
+                    color: 'yellow'
+                });
+            }
+            
+            // General recommendations
+            recommendations.push({
+                icon: '🌾',
+                title: 'Best Farming Activities',
+                desc: temp > 20 && temp < 30 && precipitation === 0 ? 
+                      'Ideal conditions for planting, spraying, and harvesting operations.' :
+                      'Plan activities according to weather conditions. Check forecast daily.',
+                color: 'green'
+            });
+            
+            const recsHTML = recommendations.map(rec => `
+                <div class="bg-${rec.color}-50 border-l-4 border-${rec.color}-500 p-4 rounded-lg hover-lift transition-all">
+                    <div class="flex items-start">
+                        <div class="text-3xl mr-4">${rec.icon}</div>
+                        <div>
+                            <h4 class="font-bold text-lg text-gray-900 mb-1">${rec.title}</h4>
+                            <p class="text-gray-700">${rec.desc}</p>
+                        </div>
+                    </div>
+                </div>
+            `).join('');
+            
+            document.getElementById('recommendationsList').innerHTML = recsHTML;
+        }
+
+        function getWeatherIconFromCode(code) {
+            // WMO Weather interpretation codes
+            if (code === 0) return '☀️'; // Clear sky
+            if (code <= 3) return '🌤️'; // Partly cloudy
+            if (code <= 48) return '🌫️'; // Fog
+            if (code <= 57) return '🌦️'; // Drizzle
+            if (code <= 67) return '🌧️'; // Rain
+            if (code <= 77) return '❄️'; // Snow
+            if (code <= 82) return '🌧️'; // Rain showers
+            if (code <= 86) return '🌨️'; // Snow showers
+            if (code <= 99) return '⛈️'; // Thunderstorm
+            return '🌤️';
+        }
+
+        function getWeatherDescription(code) {
+            // WMO Weather interpretation codes
+            if (code === 0) return 'Clear sky';
+            if (code === 1) return 'Mainly clear';
+            if (code === 2) return 'Partly cloudy';
+            if (code === 3) return 'Overcast';
+            if (code === 45 || code === 48) return 'Foggy';
+            if (code === 51 || code === 53 || code === 55) return 'Drizzle';
+            if (code === 61 || code === 63 || code === 65) return 'Rain';
+            if (code === 71 || code === 73 || code === 75) return 'Snow';
+            if (code === 80 || code === 81 || code === 82) return 'Rain showers';
+            if (code === 85 || code === 86) return 'Snow showers';
+            if (code === 95 || code === 96 || code === 99) return 'Thunderstorm';
+            return 'Unknown';
+        }
+
+        function getCurrentLocation() {
+            if (navigator.geolocation) {
+                console.log('📍 Requesting location access...');
+                document.getElementById('loading').classList.remove('hidden');
+                
+                navigator.geolocation.getCurrentPosition(async (position) => {
+                    const { latitude, longitude } = position.coords;
+                    console.log(`✅ Location detected: ${latitude.toFixed(4)}, ${longitude.toFixed(4)}`);
+                    
+                    try {
+                        // Use Open-Meteo reverse geocoding to get city name
+                        const geoResponse = await fetch(
+                            `${GEOCODING_URL}/search?latitude=${latitude}&longitude=${longitude}&count=1&language=en&format=json`
+                        );
+                        
+                        if (!geoResponse.ok) {
+                            throw new Error('Could not reverse geocode location');
+                        }
+                        
+                        const geoData = await geoResponse.json();
+                        
+                        // If reverse geocoding doesn't work, use coordinates directly
+                        if (!geoData.results || geoData.results.length === 0) {
+                            console.log('⚠️ Reverse geocoding failed, using coordinates directly');
+                            await getWeatherByCoordinates(latitude, longitude, 'Your Location');
+                        } else {
+                            const place = geoData.results[0];
+                            const cityName = place.name || 'Your Location';
+                            console.log(`✅ Found city: ${cityName}, ${place.country}`);
+                            
+                            document.getElementById('locationInput').value = `${cityName}, ${place.country}`;
+                            localStorage.setItem('currentLocation', cityName);
+                            
+                            // Get weather using coordinates directly
+                            await getWeatherByCoordinates(latitude, longitude, cityName);
+                        }
+                    } catch (error) {
+                        console.error('❌ Location error:', error);
+                        // Fallback: use coordinates directly
+                        await getWeatherByCoordinates(latitude, longitude, 'Your Location');
+                    }
+                }, (error) => {
+                    console.error('❌ Geolocation error:', error);
+                    let errorMsg = 'Unable to get your location. ';
+                    
+                    switch(error.code) {
+                        case error.PERMISSION_DENIED:
+                            errorMsg += 'Please allow location access in your browser settings.';
+                            break;
+                        case error.POSITION_UNAVAILABLE:
+                            errorMsg += 'Location information is unavailable.';
+                            break;
+                        case error.TIMEOUT:
+                            errorMsg += 'Location request timed out.';
+                            break;
+                        default:
+                            errorMsg += 'An unknown error occurred.';
+                    }
+                    
+                    alert(errorMsg + '\n\nPlease enter location manually.');
+                    document.getElementById('loading').classList.add('hidden');
+                }, {
+                    enableHighAccuracy: true,
+                    timeout: 10000,
+                    maximumAge: 0
+                });
+            } else {
+                alert('Geolocation is not supported by your browser.\n\nPlease enter location manually.');
+            }
+        }
+
+        async function getWeatherByCoordinates(lat, lon, locationName) {
+            try {
+                console.log(`🌤️ Fetching weather for coordinates: ${lat.toFixed(4)}, ${lon.toFixed(4)}`);
+                
+                // Get weather data using coordinates
+                const weatherResponse = await fetch(
+                    `${API_URL}/forecast?latitude=${lat}&longitude=${lon}&current=temperature_2m,relative_humidity_2m,weather_code,wind_speed_10m,precipitation&daily=weather_code,temperature_2m_max,temperature_2m_min,precipitation_sum,precipitation_probability_max&timezone=auto`
+                );
+                
+                if (!weatherResponse.ok) {
+                    throw new Error('Could not fetch weather data');
+                }
+                
+                const weatherData = await weatherResponse.json();
+                console.log('✅ Weather data received');
+                
+                // Display weather
+                displayCurrentWeather(weatherData, { name: locationName, country: '' });
+                displayForecast(weatherData);
+                generateRecommendations(weatherData);
+                
+                // Update location input
+                document.getElementById('locationInput').value = locationName;
+                localStorage.setItem('currentLocation', locationName);
+                
+                // Trigger footer update
+                if (window.loadFooterMarketPrices) {
+                    window.loadFooterMarketPrices(locationName);
+                }
+                
+                document.getElementById('loading').classList.add('hidden');
+                console.log('✅ Weather data loaded successfully');
+                
+            } catch (error) {
+                console.error('❌ Weather Error:', error);
+                alert(`Could not fetch weather data.\n\nShowing demo data...`);
+                loadDemoData(locationName);
+                document.getElementById('loading').classList.add('hidden');
+            }
+        }
+
+        function setLocation(city) {
+            document.getElementById('locationInput').value = city;
+            getWeather();
+        }
+
+        function loadDemoData(location = 'Demo Location') {
+            console.log('📊 Loading demo weather data...');
+            
+            // More realistic demo data
+            const demoData = {
+                name: location,
+                sys: { country: 'IN' },
+                main: { 
+                    temp: 25 + Math.random() * 10, // 25-35°C
+                    humidity: 60 + Math.random() * 25 // 60-85%
+                },
+                weather: [{ 
+                    main: Math.random() > 0.5 ? 'Clear' : 'Clouds', 
+                    description: Math.random() > 0.5 ? 'clear sky' : 'few clouds' 
+                }],
+                wind: { speed: 2 + Math.random() * 4 }, // 2-6 m/s
+                rain: Math.random() > 0.7 ? { '1h': Math.random() * 5 } : null
+            };
+            
+            displayCurrentWeather(demoData);
+            
+            // Generate 7 days of demo forecast
+            const demoForecast = {
+                list: Array(35).fill(null).map((_, i) => {
+                    const baseTemp = 25 + Math.sin(i * 0.1) * 5; // Temperature variation
+                    return {
+                        dt: Date.now() / 1000 + (i * 3 * 3600), // Every 3 hours
+                        main: { 
+                            temp: baseTemp + Math.random() * 6 - 3, // ±3°C variation
+                            humidity: 55 + Math.random() * 30 
+                        },
+                        weather: [{ 
+                            main: Math.random() > 0.6 ? 'Clear' : (Math.random() > 0.5 ? 'Clouds' : 'Rain'),
+                            description: 'demo weather'
+                        }]
+                    };
+                })
+            };
+            
+            displayForecast(demoForecast);
+            generateRecommendations(demoData, demoForecast);
+            
+            // Show demo notice
+            const notice = document.createElement('div');
+            notice.className = 'bg-yellow-100 border-l-4 border-yellow-500 p-4 mb-4 rounded-lg';
+            notice.innerHTML = `
+                <div class="flex items-center">
+                    <div class="text-2xl mr-3">⚠️</div>
+                    <div>
+                        <h4 class="font-bold text-yellow-800">Demo Data</h4>
+                        <p class="text-yellow-700">Showing sample weather data. For real weather, check your internet connection and try again.</p>
+                    </div>
+                </div>
+            `;
+            
+            const currentWeather = document.getElementById('currentWeather');
+            currentWeather.parentNode.insertBefore(notice, currentWeather);
+            
+            // Trigger footer update with location
+            if (window.loadFooterMarketPrices) {
+                window.loadFooterMarketPrices(location);
+            }
+            
+            console.log('✅ Demo weather data loaded');
+        }
+    </script>
+
+    <!-- Include Footer -->
+    <script>
+        fetch('footer.html')
+            .then(response => response.text())
+            .then(html => {
+                document.body.insertAdjacentHTML('beforeend', html);
+            });
+    </script>
+</body>
+</html>

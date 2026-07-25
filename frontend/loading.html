@@ -1,0 +1,155 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>AgriAdvisor - Loading...</title>
+    
+    <!-- Favicon -->
+    <link rel="icon" href="data:image/svg+xml,<svg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 100 100%22><text y=%22.9em%22 font-size=%2290%22>⏳</text></svg>">
+    <link rel="apple-touch-icon" href="data:image/svg+xml,<svg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 100 100%22><text y=%22.9em%22 font-size=%2290%22>⏳</text></svg>">
+    
+    <script src="https://cdn.tailwindcss.com"></script>
+    <style>
+        @keyframes spin {
+            0% { transform: rotate(0deg); }
+            100% { transform: rotate(360deg); }
+        }
+        @keyframes pulse {
+            0%, 100% { opacity: 1; }
+            50% { opacity: 0.5; }
+        }
+        .spinner {
+            animation: spin 1s linear infinite;
+        }
+        .pulse {
+            animation: pulse 2s ease-in-out infinite;
+        }
+    </style>
+</head>
+<body class="bg-gradient-to-br from-emerald-600 via-teal-700 to-green-800 min-h-screen flex items-center justify-center">
+    <div class="text-center text-white px-4">
+        <!-- Logo/Icon -->
+        <div class="mb-8">
+            <div class="text-8xl mb-4">🌾</div>
+            <h1 class="text-4xl font-bold mb-2">AgriAdvisor</h1>
+            <p class="text-xl opacity-90">Smart Farming Solutions</p>
+        </div>
+
+        <!-- Loading Spinner -->
+        <div class="mb-8">
+            <div class="inline-block w-16 h-16 border-4 border-white border-t-transparent rounded-full spinner"></div>
+        </div>
+
+        <!-- Status Message -->
+        <div class="mb-8">
+            <p class="text-2xl font-semibold mb-2 pulse" id="statusMessage">Loading application...</p>
+            <p class="text-sm opacity-75" id="subMessage">Please wait a moment</p>
+        </div>
+
+        <!-- Quick Access Button (appears after 5 seconds) -->
+        <div id="quickAccess" class="mb-8 hidden">
+            <div class="bg-white/10 rounded-lg p-4 max-w-sm mx-auto">
+                <p class="text-sm mb-3 opacity-90">Taking too long?</p>
+                <div class="space-y-2">
+                    <a href="index.html" class="block bg-blue-500 hover:bg-blue-600 px-6 py-3 rounded-lg transition-colors font-semibold text-center">
+                        🚀 Quick Login Page
+                    </a>
+                    <a href="splash.html" class="block bg-white/20 hover:bg-white/30 px-6 py-3 rounded-lg transition-colors font-semibold text-center">
+                        🌾 Open AgriAdvisor
+                    </a>
+                </div>
+            </div>
+        </div>
+
+        <!-- Progress Dots -->
+        <div class="flex justify-center space-x-2 mb-8">
+            <div class="w-3 h-3 bg-white rounded-full pulse" style="animation-delay: 0s;"></div>
+            <div class="w-3 h-3 bg-white rounded-full pulse" style="animation-delay: 0.2s;"></div>
+            <div class="w-3 h-3 bg-white rounded-full pulse" style="animation-delay: 0.4s;"></div>
+        </div>
+
+        <!-- Immediate Skip Button -->
+        <div class="mb-4">
+            <a href="index.html" class="inline-block bg-blue-600 hover:bg-blue-700 text-white px-8 py-3 rounded-full font-semibold transition-all transform hover:scale-105 shadow-lg">
+                🚀 Skip to Login Page
+            </a>
+        </div>
+    </div>
+
+    <script>
+        let attemptCount = 0;
+        const maxAttempts = 10;
+        const checkInterval = 1000; // Reduced to 1 second
+
+        async function checkServer() {
+            attemptCount++;
+
+            try {
+                const response = await fetch('/api/health', {
+                    method: 'GET',
+                    cache: 'no-cache'
+                });
+
+                if (response.ok) {
+                    document.getElementById('statusMessage').textContent = 'Ready!';
+                    document.getElementById('subMessage').textContent = 'Opening AgriAdvisor...';
+                    
+                    setTimeout(() => {
+                        window.location.href = 'splash.html';
+                    }, 500);
+                    return;
+                }
+            } catch (error) {
+                console.log(`Attempt ${attemptCount}: Server not ready...`);
+            }
+
+            // Update messages based on attempts
+            if (attemptCount <= 3) {
+                document.getElementById('statusMessage').textContent = 'Starting server...';
+                document.getElementById('subMessage').textContent = 'Please wait a moment';
+            } else if (attemptCount <= 6) {
+                document.getElementById('statusMessage').textContent = 'Almost ready...';
+                document.getElementById('subMessage').textContent = 'Loading components...';
+            } else if (attemptCount <= 9) {
+                document.getElementById('statusMessage').textContent = 'Just a moment more...';
+                document.getElementById('subMessage').textContent = 'Finalizing setup...';
+            } else {
+                document.getElementById('statusMessage').textContent = 'Taking longer than expected';
+                document.getElementById('subMessage').innerHTML = `
+                    <div class="mt-4 text-left max-w-md mx-auto bg-white/10 rounded-lg p-4">
+                        <p class="font-semibold mb-2 text-yellow-200">Let's try a direct approach:</p>
+                        <div class="space-y-2">
+                            <a href="splash.html" class="block bg-white/20 hover:bg-white/30 px-4 py-2 rounded text-center transition-colors">
+                                🌾 Open AgriAdvisor
+                            </a>
+                            <p class="text-xs opacity-75">If the button doesn't work, please restart the server</p>
+                        </div>
+                    </div>
+                `;
+                return;
+            }
+
+            if (attemptCount < maxAttempts) {
+                setTimeout(checkServer, checkInterval);
+            }
+        }
+
+        // Start checking immediately
+        checkServer();
+
+        // Show quick access button after 3 seconds (reduced from 5)
+        setTimeout(() => {
+            document.getElementById('quickAccess').classList.remove('hidden');
+        }, 3000);
+
+        // Auto-redirect after 10 seconds if still stuck (reduced from 15)
+        setTimeout(() => {
+            if (attemptCount >= maxAttempts) {
+                console.log('Auto-redirecting to login page after timeout...');
+                window.location.href = 'index.html';
+            }
+        }, 10000);
+    </script>
+</body>
+</html>

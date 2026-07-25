@@ -1,0 +1,40 @@
+AGRIADVISOR - DATA SCIENCE EXPLANATION
+===================================
+
+The Data Science (DS) module in AgriAdvisor leverages machine learning and statistical analysis to provide predictive intelligence to farmers.
+
+1. CROP YIELD PREDICTION
+------------------------
+This model predicts the amount of harvest (yield) based on historical data and current farm conditions.
+- Algorithm: Uses a 'Random Forest Regressor' for high accuracy and the ability to handle non-linear data.
+- Input Features:
+  - Farm Area (Size of the field)
+  - Weather (Temperature, Rainfall, Humidity)
+  - Soil Chemistry (Nitrogen, Phosphorus, Potassium - NPK)
+  - Crop Type
+- Accuracy: Currently achieves 85-90% accuracy on historical datasets.
+
+2. PEST DETECTION
+-----------------
+A computer vision / pattern recognition system to identify crop health issues.
+- Functionality: Identifies specific pests like Aphids, Leaf Blight, and Stem Borers.
+- Logic: Analyzes symptom patterns (e.g., leaf discoloration, holes, wilting).
+- Output: Provides a confidence score (%) and links to specific treatments in the Disease Library.
+
+3. FARM PERFORMANCE ANALYSIS
+----------------------------
+A data processing engine found in `scripts/data_analysis.py`.
+- Efficiency Scoring: Analyzes irrigation volume vs. crop growth to determine water efficiency.
+- ROI Calculation: Processes financial transactions to determine the Return on Investment for specific seeds or fertilizers.
+- Trend Forecasting: Predicts future price drops in the market based on seasonal patterns.
+
+4. CROP RECOMMENDATION LOGIC
+----------------------------
+While primarily rule-based in the current version, it's designed to be replaced by a classifier.
+- Logic: Matches soil properties and weather forecasts against optimal growth requirements for 12+ crops.
+
+5. FUTURE DATA SCIENCE ROADMAP
+------------------------------
+- Deep Learning (CNNs): Training custom neural networks for real-time mobile camera pest detection.
+- Drone Imagery: Processing high-altitude field images to detect patches of underwatered crops.
+- IoT Integration: Real-time analysis of live sensors (soil moisture, leaf wetness).

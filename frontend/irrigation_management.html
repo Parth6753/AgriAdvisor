@@ -1,0 +1,510 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Irrigation Management - AgriAdvisor</title>
+    
+    <!-- Favicon -->
+    <link rel="icon" href="data:image/svg+xml,<svg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 100 100%22><text y=%22.9em%22 font-size=%2290%22>💧</text></svg>">
+    <link rel="apple-touch-icon" href="data:image/svg+xml,<svg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 100 100%22><text y=%22.9em%22 font-size=%2290%22>💧</text></svg>">
+    
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="language-json.js"></script>
+    <script src="toast-notifications.js"></script>
+    <style>
+        /* Smooth Animations */
+        @keyframes fadeInUp {
+            from {
+                opacity: 0;
+                transform: translateY(30px);
+            }
+            to {
+                opacity: 1;
+                transform: translateY(0);
+            }
+        }
+        
+        @keyframes slideInRight {
+            from {
+                opacity: 0;
+                transform: translateX(-30px);
+            }
+            to {
+                opacity: 1;
+                transform: translateX(0);
+            }
+        }
+        
+        @keyframes pulse {
+            0%, 100% {
+                transform: scale(1);
+            }
+            50% {
+                transform: scale(1.05);
+            }
+        }
+        
+        @keyframes shimmer {
+            0% {
+                background-position: -1000px 0;
+            }
+            100% {
+                background-position: 1000px 0;
+            }
+        }
+        
+        .animate-fadeInUp {
+            animation: fadeInUp 0.6s ease-out;
+        }
+        
+        .animate-slideInRight {
+            animation: slideInRight 0.5s ease-out;
+        }
+        
+        .animate-delay-100 {
+            animation-delay: 0.1s;
+            animation-fill-mode: both;
+        }
+        
+        .animate-delay-200 {
+            animation-delay: 0.2s;
+            animation-fill-mode: both;
+        }
+        
+        .animate-delay-300 {
+            animation-delay: 0.3s;
+            animation-fill-mode: both;
+        }
+        
+        .animate-delay-400 {
+            animation-delay: 0.4s;
+            animation-fill-mode: both;
+        }
+        
+        /* Hover Effects */
+        .hover-lift {
+            transition: all 0.3s ease;
+        }
+        
+        .hover-lift:hover {
+            transform: translateY(-5px);
+            box-shadow: 0 20px 25px -5px rgba(0, 0, 0, 0.1);
+        }
+        
+        /* Input Focus Animation */
+        input:focus, select:focus, textarea:focus {
+            animation: pulse 0.5s ease-in-out;
+        }
+        
+        /* Button Ripple Effect */
+        .btn-ripple {
+            position: relative;
+            overflow: hidden;
+        }
+        
+        .btn-ripple::after {
+            content: '';
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            width: 0;
+            height: 0;
+            border-radius: 50%;
+            background: rgba(255, 255, 255, 0.5);
+            transform: translate(-50%, -50%);
+            transition: width 0.6s, height 0.6s;
+        }
+        
+        .btn-ripple:active::after {
+            width: 300px;
+            height: 300px;
+        }
+        
+        /* Shimmer Effect for Stats */
+        .shimmer {
+            background: linear-gradient(90deg, transparent, rgba(255,255,255,0.5), transparent);
+            background-size: 200% 100%;
+            animation: shimmer 2s infinite;
+        }
+    </style>
+</head>
+<body class="min-h-screen bg-gradient-to-br from-cyan-50 to-blue-50">
+    <!-- Navigation -->
+    <nav class="bg-white shadow-lg animate-fadeInUp">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+            <div class="flex justify-between items-center h-16">
+                <div class="flex items-center space-x-4">
+                    <h1 class="text-2xl font-bold text-primary" data-translate="appName">🌾 AgriAdvisor</h1>
+                    <span class="text-gray-600">|</span>
+                    <span class="text-lg font-semibold text-gray-700" data-translate="irrigationManagement">Irrigation Management</span>
+                    <span class="text-gray-400">|</span>
+                    <!-- Language Selector -->
+                    <select id="languageSelector" onchange="changeLanguage()"
+                            class="bg-white px-3 py-1.5 rounded-lg border-2 border-gray-200 font-semibold text-gray-700 cursor-pointer hover:border-cyan-600 transition-all text-sm">
+                        <option value="en">🇬🇧 English</option>
+                        <option value="hi">🇮🇳 हिंदी</option>
+                        <option value="gu">🇮🇳 ગુજરાતી</option>
+                    </select>
+                </div>
+                <div class="flex items-center space-x-4">
+                    <a href="dashboard_simple.html" class="text-primary hover:text-primary-dark font-semibold transition-all hover:scale-110" data-translate="backToDashboard">← Back to Dashboard</a>
+                </div>
+            </div>
+        </div>
+    </nav>
+
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
+        <!-- Header -->
+        <div class="bg-gradient-to-r from-cyan-600 to-blue-600 rounded-3xl shadow-2xl p-10 text-white mb-8">
+            <h2 class="text-5xl font-bold mb-2" data-translate="irrigationManagement">💧 Irrigation Management</h2>
+            <p class="text-xl opacity-90" data-translate="irrigationSubtitle">Smart water scheduling and usage tracking</p>
+        </div>
+
+        <!-- Quick Stats -->
+        <div class="grid md:grid-cols-4 gap-6 mb-8">
+            <div class="bg-gradient-to-br from-blue-500/10 to-blue-600/20 backdrop-blur-sm border-2 border-blue-400/30 rounded-2xl shadow-xl p-6 hover-lift animate-fadeInUp animate-delay-100">
+                <div class="text-3xl mb-2">💧</div>
+                <div class="text-sm text-blue-700 font-semibold" data-translate="totalWaterUsed">Total Water Used</div>
+                <div id="totalWater" class="text-3xl font-bold text-blue-600">0 L</div>
+            </div>
+            <div class="bg-gradient-to-br from-green-500/10 to-green-600/20 backdrop-blur-sm border-2 border-green-400/30 rounded-2xl shadow-xl p-6 hover-lift animate-fadeInUp animate-delay-200">
+                <div class="text-3xl mb-2">💰</div>
+                <div class="text-sm text-green-700 font-semibold" data-translate="waterCost">Water Cost</div>
+                <div id="totalCost" class="text-3xl font-bold text-green-600">₹0</div>
+            </div>
+            <div class="bg-gradient-to-br from-purple-500/10 to-purple-600/20 backdrop-blur-sm border-2 border-purple-400/30 rounded-2xl shadow-xl p-6 hover-lift animate-fadeInUp animate-delay-300">
+                <div class="text-3xl mb-2">📅</div>
+                <div class="text-sm text-purple-700 font-semibold" data-translate="nextIrrigation">Next Irrigation</div>
+                <div id="nextIrrigation" class="text-xl font-bold text-purple-600" data-translate="notScheduled">Not scheduled</div>
+            </div>
+            <div class="bg-gradient-to-br from-orange-500/10 to-orange-600/20 backdrop-blur-sm border-2 border-orange-400/30 rounded-2xl shadow-xl p-6 hover-lift animate-fadeInUp animate-delay-400">
+                <div class="text-3xl mb-2">⚡</div>
+                <div class="text-sm text-orange-700 font-semibold" data-translate="efficiency">Efficiency</div>
+                <div id="efficiency" class="text-3xl font-bold text-orange-600">0%</div>
+            </div>
+        </div>
+
+        <!-- Water Cost Settings -->
+        <div class="bg-gradient-to-r from-blue-500 to-cyan-500 rounded-2xl shadow-xl p-6 mb-8 text-white">
+            <div class="flex items-center justify-between">
+                <div>
+                    <h3 class="text-xl font-bold mb-2" data-translate="waterCostSettings">💰 Water Cost Settings</h3>
+                    <p class="text-sm opacity-90" data-translate="waterCostSettingsDesc">Set your water cost per liter for accurate calculations</p>
+                </div>
+                <div class="flex items-center space-x-4">
+                    <div>
+                        <label class="block text-sm font-semibold mb-2" data-translate="costPerLiter">Cost per Liter (₹)</label>
+                        <input type="number" id="waterCostInput" step="0.01" min="0" value="0.02"
+                                class="px-4 py-2 rounded-lg text-gray-900 font-bold w-32 text-center"
+                                onchange="updateWaterCost()">
+                    </div>
+                    <div class="text-sm opacity-75">
+                        <div data-translate="typicalRates">Typical Rates:</div>
+                        <div data-translate="groundwater">Groundwater: ₹0.01-0.03</div>
+                        <div data-translate="canal">Canal: ₹0.005-0.02</div>
+                        <div data-translate="municipal">Municipal: ₹0.05-0.10</div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Add Irrigation Record -->
+        <div class="bg-gradient-to-br from-green-50 to-blue-50 rounded-2xl shadow-2xl p-8 mb-8 border-4 border-green-500 animate-fadeInUp">
+            <div class="flex items-center mb-6">
+                <div class="bg-green-500 text-white rounded-full p-4 mr-4 animate-pulse">
+                    <svg class="w-8 h-8" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 6v6m0 0v6m0-6h6m-6 0H6"></path>
+                    </svg>
+                </div>
+                <div>
+                    <h3 class="text-3xl font-bold text-gray-900" data-translate="addRecord">📝 Add Irrigation Record</h3>
+                    <p class="text-gray-600" data-translate="irrigationSubtitle">Track your water usage and irrigation activities</p>
+                </div>
+            </div>
+            <form id="irrigationForm" class="grid md:grid-cols-3 gap-6">
+                <div class="animate-slideInRight animate-delay-100">
+                    <label class="block text-gray-900 font-bold mb-2 text-lg" data-translate="cropFieldName">🌾 Crop/Field Name</label>
+                    <input type="text" id="cropName" required data-translate-placeholder="cropFieldName" placeholder="e.g., Wheat Field A"
+                           class="w-full px-4 py-4 border-3 border-green-300 rounded-xl focus:border-green-500 focus:ring-4 focus:ring-green-200 outline-none text-lg font-semibold shadow-lg transition-all">
+                </div>
+                <div class="animate-slideInRight animate-delay-200">
+                    <label class="block text-gray-900 font-bold mb-2 text-lg" data-translate="waterUsed">💧 Water Used (Liters)</label>
+                    <input type="number" id="waterUsed" min="0" required data-translate-placeholder="waterUsed" placeholder="e.g., 1000"
+                           class="w-full px-4 py-4 border-3 border-blue-300 rounded-xl focus:border-blue-500 focus:ring-4 focus:ring-blue-200 outline-none text-lg font-semibold shadow-lg transition-all">
+                </div>
+                <div class="animate-slideInRight animate-delay-300">
+                    <label class="block text-gray-900 font-bold mb-2 text-lg" data-translate="plantingDate">📅 Date</label>
+                    <input type="date" id="irrigationDate" required
+                           class="w-full px-4 py-4 border-3 border-purple-300 rounded-xl focus:border-purple-500 focus:ring-4 focus:ring-purple-200 outline-none text-lg font-semibold shadow-lg transition-all">
+                </div>
+                <div class="animate-slideInRight animate-delay-400">
+                    <label class="block text-gray-900 font-bold mb-2 text-lg" data-translate="duration">⏱️ Duration (minutes)</label>
+                    <input type="number" id="duration" min="0" required data-translate-placeholder="duration" placeholder="e.g., 30"
+                           class="w-full px-4 py-4 border-3 border-orange-300 rounded-xl focus:border-orange-500 focus:ring-4 focus:ring-orange-200 outline-none text-lg font-semibold shadow-lg transition-all">
+                </div>
+                <div class="animate-slideInRight animate-delay-500">
+                    <label class="block text-gray-900 font-bold mb-2 text-lg" data-translate="method">🚿 Method</label>
+                    <select id="method" required
+                            class="w-full px-4 py-4 border-3 border-cyan-300 rounded-xl focus:border-cyan-500 focus:ring-4 focus:ring-cyan-200 outline-none text-lg font-semibold shadow-lg transition-all">
+                        <option value="" data-translate="selectMethod">Select Method</option>
+                        <option value="Drip" data-translate="dripIrrigation">💧 Drip Irrigation</option>
+                        <option value="Sprinkler" data-translate="sprinkler">🌧️ Sprinkler</option>
+                        <option value="Flood" data-translate="floodIrrigation">🌊 Flood Irrigation</option>
+                        <option value="Manual" data-translate="manual">🪣 Manual</option>
+                    </select>
+                </div>
+                <div class="flex items-end animate-slideInRight animate-delay-600">
+                    <button type="submit" class="w-full bg-gradient-to-r from-green-500 to-green-600 text-white font-bold py-5 px-6 rounded-xl hover:shadow-2xl hover:scale-105 transition-all text-lg btn-ripple" data-translate="addRecord">
+                        ✅ Add Record
+                    </button>
+                </div>
+            </form>
+        </div>
+
+        <!-- Irrigation Schedule -->
+        <div class="bg-gradient-to-br from-cyan-50 to-blue-100 border-2 border-cyan-300 rounded-2xl shadow-xl p-8 mb-8">
+            <div class="flex justify-between items-center mb-6">
+                <h3 class="text-2xl font-bold text-gray-900" data-translate="irrigationSchedule">📅 Irrigation Schedule</h3>
+                <button onclick="generateSchedule()" class="bg-blue-500 hover:bg-blue-600 text-white font-bold py-2 px-6 rounded-lg transition-all" data-translate="generateSchedule">
+                    🔄 Generate Schedule
+                </button>
+            </div>
+            <div id="scheduleCalendar" class="grid md:grid-cols-7 gap-4">
+                <!-- Schedule will be loaded here -->
+            </div>
+        </div>
+
+        <!-- Irrigation History -->
+        <div class="bg-gradient-to-br from-blue-50 to-cyan-100 border-2 border-blue-300 rounded-2xl shadow-xl p-8 mb-8">
+            <h3 class="text-2xl font-bold text-gray-900 mb-6" data-translate="irrigationHistory">📊 Irrigation History</h3>
+            <div id="irrigationHistory" class="space-y-4">
+                <p class="text-gray-500 text-center py-8" data-translate="noIrrigation">No irrigation records yet. Add your first record above!</p>
+            </div>
+        </div>
+
+        <!-- Water Efficiency Tips -->
+        <div class="bg-gradient-to-br from-teal-50 to-cyan-100 border-2 border-teal-300 rounded-2xl shadow-xl p-8">
+            <h3 class="text-2xl font-bold text-gray-900 mb-6" data-translate="waterEfficiencyTips">💡 Water Efficiency Tips</h3>
+            <div class="grid md:grid-cols-2 gap-6">
+                <div class="bg-blue-50 border-l-4 border-blue-500 p-4 rounded-lg">
+                    <h4 class="font-bold text-lg mb-2" data-translate="dripIrrigation">🌊 Drip Irrigation</h4>
+                    <p class="text-gray-700" data-translate="dripIrrigationTip">Save up to 60% water compared to flood irrigation. Best for row crops and orchards.</p>
+                </div>
+                <div class="bg-green-50 border-l-4 border-green-500 p-4 rounded-lg">
+                    <h4 class="font-bold text-lg mb-2" data-translate="bestTime">⏰ Best Time</h4>
+                    <p class="text-gray-700" data-translate="bestTimeTip">Irrigate early morning (5-8 AM) or evening (6-8 PM) to reduce evaporation losses.</p>
+                </div>
+                <div class="bg-purple-50 border-l-4 border-purple-500 p-4 rounded-lg">
+                    <h4 class="font-bold text-lg mb-2" data-translate="soilMoisture">🌡️ Soil Moisture</h4>
+                    <p class="text-gray-700" data-translate="soilMoistureTip">Check soil moisture before irrigating. Avoid over-watering which wastes water and harms crops.</p>
+                </div>
+                <div class="bg-orange-50 border-l-4 border-orange-500 p-4 rounded-lg">
+                    <h4 class="font-bold text-lg mb-2" data-translate="rainwater">🌧️ Rainwater</h4>
+                    <p class="text-gray-700" data-translate="rainwaterTip">Harvest rainwater for irrigation. Can reduce water costs by 30-40%.</p>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        const token = localStorage.getItem('authToken');
+        if (!token) window.location.href = 'index.html';
+
+        // Get current user for per-user storage
+        function getCurrentUser() {
+            const userStr = localStorage.getItem('user');
+            if (!userStr) {
+                window.location.href = 'index.html';
+                return null;
+            }
+            return JSON.parse(userStr);
+        }
+
+        // Get user-specific irrigation records key
+        function getUserIrrigationKey() {
+            const user = getCurrentUser();
+            if (!user) return 'irrigationRecords'; // Fallback
+            return `irrigationRecords_${user.user_id || user.username}`;
+        }
+
+        // Load irrigation records for current user
+        const irrigationKey = getUserIrrigationKey();
+        let irrigationRecords = JSON.parse(localStorage.getItem(irrigationKey)) || [];
+        let WATER_COST_PER_LITER = parseFloat(localStorage.getItem('waterCostPerLiter')) || 0.02;
+        
+        // Initialize water cost input
+        document.getElementById('waterCostInput').value = WATER_COST_PER_LITER;
+
+        // Initialize
+        updateStats();
+        displayHistory();
+        generateSchedule();
+
+        document.getElementById('irrigationForm').addEventListener('submit', function(e) {
+            e.preventDefault();
+            addIrrigationRecord();
+        });
+
+        // Set today's date as default
+        document.getElementById('irrigationDate').valueAsDate = new Date();
+
+        function updateWaterCost() {
+            WATER_COST_PER_LITER = parseFloat(document.getElementById('waterCostInput').value) || 0.02;
+            localStorage.setItem('waterCostPerLiter', WATER_COST_PER_LITER);
+            updateStats();
+            displayHistory();
+        }
+
+        function addIrrigationRecord() {
+            const record = {
+                id: Date.now(),
+                cropName: document.getElementById('cropName').value,
+                waterUsed: parseFloat(document.getElementById('waterUsed').value),
+                date: document.getElementById('irrigationDate').value,
+                duration: parseInt(document.getElementById('duration').value),
+                method: document.getElementById('method').value,
+                timestamp: new Date().toISOString()
+            };
+
+            irrigationRecords.push(record);
+            localStorage.setItem(irrigationKey, JSON.stringify(irrigationRecords));
+
+            // Reset form
+            document.getElementById('irrigationForm').reset();
+            document.getElementById('irrigationDate').valueAsDate = new Date();
+
+            // Update display
+            updateStats();
+            displayHistory();
+
+            const msg = languageManager.translate('recordAdded');
+            showToast(msg, 'success');
+        }
+
+        function updateStats() {
+            const totalWater = irrigationRecords.reduce((sum, r) => sum + r.waterUsed, 0);
+            const totalCost = totalWater * WATER_COST_PER_LITER;
+            
+            // Calculate efficiency (drip/sprinkler = high, flood/manual = low)
+            const efficientMethods = irrigationRecords.filter(r => r.method === 'Drip' || r.method === 'Sprinkler').length;
+            const efficiency = irrigationRecords.length > 0 ? Math.round((efficientMethods / irrigationRecords.length) * 100) : 0;
+
+            document.getElementById('totalWater').textContent = totalWater.toLocaleString() + ' L';
+            document.getElementById('totalCost').textContent = '₹' + totalCost.toFixed(2);
+            document.getElementById('efficiency').textContent = efficiency + '%';
+
+            // Calculate next irrigation (3 days from last record)
+            if (irrigationRecords.length > 0) {
+                const lastDate = new Date(irrigationRecords[irrigationRecords.length - 1].date);
+                const nextDate = new Date(lastDate);
+                nextDate.setDate(nextDate.getDate() + 3);
+                document.getElementById('nextIrrigation').textContent = nextDate.toLocaleDateString(languageManager.currentLanguage === 'hi' ? 'hi-IN' : (languageManager.currentLanguage === 'gu' ? 'gu-IN' : 'en-IN'));
+            }
+        }
+
+        function displayHistory() {
+            const historyDiv = document.getElementById('irrigationHistory');
+            
+            if (irrigationRecords.length === 0) {
+                historyDiv.innerHTML = '<p class="text-gray-500 text-center py-8">No irrigation records yet. Add your first record above!</p>';
+                return;
+            }
+
+            const sortedRecords = [...irrigationRecords].sort((a, b) => new Date(b.date) - new Date(a.date));
+
+            const historyHTML = sortedRecords.map(record => {
+                const methodColors = {
+                    'Drip': 'bg-green-100 text-green-700',
+                    'Sprinkler': 'bg-blue-100 text-blue-700',
+                    'Flood': 'bg-orange-100 text-orange-700',
+                    'Manual': 'bg-gray-100 text-gray-700'
+                };
+
+                return `
+                    <div class="bg-gray-50 rounded-xl p-6 hover:shadow-lg transition-all">
+                        <div class="flex justify-between items-start mb-4">
+                            <div>
+                                <h4 class="text-xl font-bold text-gray-900">${record.cropName}</h4>
+                                <p class="text-gray-600">${new Date(record.date).toLocaleDateString(languageManager.currentLanguage === 'hi' ? 'hi-IN' : (languageManager.currentLanguage === 'gu' ? 'gu-IN' : 'en-IN'))}</p>
+                            </div>
+                            <span class="px-4 py-2 ${methodColors[record.method]} rounded-full text-sm font-bold">
+                                ${languageManager.currentLanguage === 'en' ? record.method : (record.method === 'Drip' ? languageManager.translate('dripIrrigation') : (record.method === 'Sprinkler' ? languageManager.translate('sprinkler') : (record.method === 'Flood' ? languageManager.translate('floodIrrigation') : languageManager.translate('manual'))))}
+                            </span>
+                        </div>
+                        <div class="grid grid-cols-3 gap-4">
+                            <div>
+                                <div class="text-sm text-gray-600" data-translate="waterUsed">Water Used</div>
+                                <div class="text-lg font-bold text-blue-600">${record.waterUsed.toLocaleString()} L</div>
+                            </div>
+                            <div>
+                                <div class="text-sm text-gray-600" data-translate="duration">Duration</div>
+                                <div class="text-lg font-bold text-purple-600">${record.duration} min</div>
+                            </div>
+                            <div>
+                                <div class="text-sm text-gray-600" data-translate="waterCost">Cost</div>
+                                <div class="text-lg font-bold text-green-600">₹${(record.waterUsed * WATER_COST_PER_LITER).toFixed(2)}</div>
+                            </div>
+                        </div>
+                        <button onclick="deleteRecord(${record.id})" class="mt-4 text-red-600 hover:text-red-800 text-sm font-semibold" data-translate="deleteRecord">
+                            🗑️ Delete Record
+                        </button>
+                    </div>
+                `;
+            }).join('');
+
+            historyDiv.innerHTML = historyHTML;
+        }
+
+        function deleteRecord(id) {
+            if (confirm(languageManager.translate('confirmDeleteRecord'))) {
+                irrigationRecords = irrigationRecords.filter(r => r.id !== id);
+                localStorage.setItem(irrigationKey, JSON.stringify(irrigationRecords));
+                updateStats();
+                displayHistory();
+                showToast(languageManager.translate('recordDeleted'), 'success');
+            }
+        }
+
+        function generateSchedule() {
+            const scheduleDiv = document.getElementById('scheduleCalendar');
+            const today = new Date();
+            const schedule = [];
+
+            for (let i = 0; i < 7; i++) {
+                const date = new Date(today);
+                date.setDate(date.getDate() + i);
+                
+                // Irrigation every 3 days
+                const shouldIrrigate = i % 3 === 0;
+                
+                schedule.push({
+                    date: date,
+                    day: date.toLocaleDateString(languageManager.currentLanguage === 'hi' ? 'hi-IN' : (languageManager.currentLanguage === 'gu' ? 'gu-IN' : 'en-US'), { weekday: 'short' }),
+                    dayNum: date.getDate(),
+                    irrigate: shouldIrrigate
+                });
+            }
+
+            const scheduleHTML = schedule.map(day => `
+                <div class="text-center p-4 rounded-xl ${day.irrigate ? 'bg-blue-100 border-2 border-blue-500' : 'bg-gray-50'}">
+                    <div class="font-bold text-gray-700">${day.day}</div>
+                    <div class="text-2xl font-bold text-gray-900 my-2">${day.dayNum}</div>
+                    ${day.irrigate ? 
+                        `<div class="text-3xl">💧</div><div class="text-xs text-blue-600 font-semibold mt-1">${languageManager.translate('irrigate')}</div>` : 
+                        `<div class="text-3xl">☀️</div><div class="text-xs text-gray-500 mt-1">${languageManager.translate('noIrrigation')}</div>`
+                    }
+                </div>
+            `).join('');
+
+            scheduleDiv.innerHTML = scheduleHTML;
+        }
+    </script>
+
+    <script>
+        fetch('footer.html')
+            .then(response => response.text())
+            .then(html => document.body.insertAdjacentHTML('beforeend', html));
+    </script>
+</body>
+</html>

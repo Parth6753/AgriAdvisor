@@ -1,0 +1,232 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Database Viewer - AgriAdvisor</title>
+    
+    <!-- Favicon -->
+    <link rel="icon" href="data:image/svg+xml,<svg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 100 100%22><text y=%22.9em%22 font-size=%2290%22>🗄️</text></svg>">
+    <link rel="apple-touch-icon" href="data:image/svg+xml,<svg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 100 100%22><text y=%22.9em%22 font-size=%2290%22>🗄️</text></svg>">
+    
+    <script src="https://cdn.tailwindcss.com"></script>
+</head>
+<body class="min-h-screen bg-gradient-to-br from-gray-900 to-gray-800 text-white p-8">
+    <div class="max-w-7xl mx-auto">
+        <div class="flex justify-between items-center mb-8">
+            <h1 class="text-4xl font-bold">🗄️ Database Viewer</h1>
+            <a href="dashboard_simple.html" class="bg-green-600 hover:bg-green-700 px-6 py-2 rounded-lg">← Dashboard</a>
+        </div>
+
+        <!-- Users Data -->
+        <div class="bg-gray-800 rounded-lg p-6 mb-6">
+            <h2 class="text-2xl font-bold mb-4">👥 Users Database</h2>
+            <button onclick="loadUsers()" class="bg-blue-600 hover:bg-blue-700 px-4 py-2 rounded mb-4">
+                🔄 Load Users
+            </button>
+            <div id="usersData" class="bg-gray-900 p-4 rounded overflow-x-auto">
+                <p class="text-gray-400">Click "Load Users" to view data...</p>
+            </div>
+        </div>
+
+        <!-- OTP Data -->
+        <div class="bg-gray-800 rounded-lg p-6 mb-6">
+            <h2 class="text-2xl font-bold mb-4">🔐 OTP Database</h2>
+            <button onclick="loadOTP()" class="bg-blue-600 hover:bg-blue-700 px-4 py-2 rounded mb-4">
+                🔄 Load OTP Data
+            </button>
+            <div id="otpData" class="bg-gray-900 p-4 rounded overflow-x-auto">
+                <p class="text-gray-400">Click "Load OTP Data" to view data...</p>
+            </div>
+        </div>
+
+        <!-- Login History -->
+        <div class="bg-gray-800 rounded-lg p-6 mb-6">
+            <h2 class="text-2xl font-bold mb-4">📊 Login History</h2>
+            <button onclick="loadLoginHistory()" class="bg-blue-600 hover:bg-blue-700 px-4 py-2 rounded mb-4">
+                🔄 Load Login History
+            </button>
+            <div id="loginHistory" class="bg-gray-900 p-4 rounded overflow-x-auto">
+                <p class="text-gray-400">Click "Load Login History" to view data...</p>
+            </div>
+        </div>
+
+        <!-- Statistics -->
+        <div class="grid md:grid-cols-3 gap-6">
+            <div class="bg-gradient-to-br from-blue-600 to-blue-700 rounded-lg p-6">
+                <div class="text-4xl mb-2">👥</div>
+                <div class="text-3xl font-bold" id="totalUsers">0</div>
+                <div class="text-sm opacity-80">Total Users</div>
+            </div>
+            <div class="bg-gradient-to-br from-green-600 to-green-700 rounded-lg p-6">
+                <div class="text-4xl mb-2">✅</div>
+                <div class="text-3xl font-bold" id="activeUsers">0</div>
+                <div class="text-sm opacity-80">Active Sessions</div>
+            </div>
+            <div class="bg-gradient-to-br from-purple-600 to-purple-700 rounded-lg p-6">
+                <div class="text-4xl mb-2">📈</div>
+                <div class="text-3xl font-bold" id="totalLogins">0</div>
+                <div class="text-sm opacity-80">Total Logins</div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        const API_URL = 'http://localhost:5000';
+
+        async function loadUsers() {
+            try {
+                const response = await fetch(`${API_URL}/api/admin/users`);
+                const data = await response.json();
+                
+                if (data.success) {
+                    displayUsers(data.users);
+                    document.getElementById('totalUsers').textContent = Object.keys(data.users).length;
+                } else {
+                    document.getElementById('usersData').innerHTML = 
+                        `<p class="text-red-400">Error: ${data.message}</p>`;
+                }
+            } catch (error) {
+                document.getElementById('usersData').innerHTML = 
+                    `<p class="text-red-400">Error loading users: ${error.message}</p>`;
+            }
+        }
+
+        function displayUsers(users) {
+            const container = document.getElementById('usersData');
+            
+            if (Object.keys(users).length === 0) {
+                container.innerHTML = '<p class="text-gray-400">No users found</p>';
+                return;
+            }
+
+            let html = '<table class="w-full text-left"><thead><tr class="border-b border-gray-700">';
+            html += '<th class="p-2">User ID</th><th class="p-2">Username</th><th class="p-2">Email</th>';
+            html += '<th class="p-2">Phone</th><th class="p-2">Created At</th><th class="p-2">Last Login</th></tr></thead><tbody>';
+            
+            for (const [userId, user] of Object.entries(users)) {
+                html += `<tr class="border-b border-gray-800">
+                    <td class="p-2 text-blue-400">${userId}</td>
+                    <td class="p-2">${user.username}</td>
+                    <td class="p-2">${user.email}</td>
+                    <td class="p-2">${user.phone || 'N/A'}</td>
+                    <td class="p-2 text-sm text-gray-400">${user.created_at || 'N/A'}</td>
+                    <td class="p-2 text-sm text-gray-400">${user.last_login || 'Never'}</td>
+                </tr>`;
+            }
+            
+            html += '</tbody></table>';
+            container.innerHTML = html;
+        }
+
+        async function loadOTP() {
+            try {
+                const response = await fetch(`${API_URL}/api/admin/otp`);
+                const data = await response.json();
+                
+                if (data.success) {
+                    displayOTP(data.otp_data);
+                } else {
+                    document.getElementById('otpData').innerHTML = 
+                        `<p class="text-red-400">Error: ${data.message}</p>`;
+                }
+            } catch (error) {
+                document.getElementById('otpData').innerHTML = 
+                    `<p class="text-red-400">Error loading OTP data: ${error.message}</p>`;
+            }
+        }
+
+        function displayOTP(otpData) {
+            const container = document.getElementById('otpData');
+            
+            if (Object.keys(otpData).length === 0) {
+                container.innerHTML = '<p class="text-gray-400">No active OTPs</p>';
+                return;
+            }
+
+            let html = '<table class="w-full text-left"><thead><tr class="border-b border-gray-700">';
+            html += '<th class="p-2">User ID</th><th class="p-2">Email</th><th class="p-2">OTP</th>';
+            html += '<th class="p-2">Created At</th><th class="p-2">Expires At</th><th class="p-2">Status</th></tr></thead><tbody>';
+            
+            for (const [userId, otp] of Object.entries(otpData)) {
+                const isExpired = new Date(otp.expires_at) < new Date();
+                const status = isExpired ? 
+                    '<span class="text-red-400">Expired</span>' : 
+                    '<span class="text-green-400">Active</span>';
+                
+                html += `<tr class="border-b border-gray-800">
+                    <td class="p-2 text-blue-400">${userId}</td>
+                    <td class="p-2">${otp.email}</td>
+                    <td class="p-2 font-mono text-yellow-400">${otp.otp}</td>
+                    <td class="p-2 text-sm text-gray-400">${otp.created_at}</td>
+                    <td class="p-2 text-sm text-gray-400">${otp.expires_at}</td>
+                    <td class="p-2">${status}</td>
+                </tr>`;
+            }
+            
+            html += '</tbody></table>';
+            container.innerHTML = html;
+        }
+
+        async function loadLoginHistory() {
+            try {
+                const response = await fetch(`${API_URL}/api/admin/login-history`);
+                const data = await response.json();
+                
+                if (data.success) {
+                    displayLoginHistory(data.history);
+                    document.getElementById('totalLogins').textContent = data.history.length;
+                } else {
+                    document.getElementById('loginHistory').innerHTML = 
+                        `<p class="text-red-400">Error: ${data.message}</p>`;
+                }
+            } catch (error) {
+                document.getElementById('loginHistory').innerHTML = 
+                    `<p class="text-red-400">Error loading login history: ${error.message}</p>`;
+            }
+        }
+
+        function displayLoginHistory(history) {
+            const container = document.getElementById('loginHistory');
+            
+            if (history.length === 0) {
+                container.innerHTML = '<p class="text-gray-400">No login history</p>';
+                return;
+            }
+
+            let html = '<table class="w-full text-left"><thead><tr class="border-b border-gray-700">';
+            html += '<th class="p-2">Username</th><th class="p-2">Email</th><th class="p-2">Action</th>';
+            html += '<th class="p-2">Status</th><th class="p-2">IP Address</th><th class="p-2">Timestamp</th></tr></thead><tbody>';
+            
+            // Show last 20 entries
+            const recentHistory = history.slice(-20).reverse();
+            
+            for (const entry of recentHistory) {
+                const status = entry.success ? 
+                    '<span class="text-green-400">✓ Success</span>' : 
+                    '<span class="text-red-400">✗ Failed</span>';
+                
+                html += `<tr class="border-b border-gray-800">
+                    <td class="p-2">${entry.username}</td>
+                    <td class="p-2">${entry.email}</td>
+                    <td class="p-2 capitalize">${entry.action}</td>
+                    <td class="p-2">${status}</td>
+                    <td class="p-2 text-sm text-gray-400">${entry.ip}</td>
+                    <td class="p-2 text-sm text-gray-400">${new Date(entry.timestamp).toLocaleString()}</td>
+                </tr>`;
+            }
+            
+            html += '</tbody></table>';
+            html += `<p class="text-sm text-gray-400 mt-2">Showing last 20 entries of ${history.length} total</p>`;
+            container.innerHTML = html;
+        }
+
+        // Auto-load data on page load
+        window.addEventListener('DOMContentLoaded', () => {
+            loadUsers();
+            loadOTP();
+            loadLoginHistory();
+        });
+    </script>
+</body>
+</html>

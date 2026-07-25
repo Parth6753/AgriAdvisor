@@ -1,0 +1,377 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Crop Disease Library - AgriAdvisor</title>
+    
+    <!-- Favicon -->
+    <link rel="icon" href="data:image/svg+xml,<svg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 100 100%22><text y=%22.9em%22 font-size=%2290%22>🦠</text></svg>">
+    <link rel="apple-touch-icon" href="data:image/svg+xml,<svg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 100 100%22><text y=%22.9em%22 font-size=%2290%22>🦠</text></svg>">
+    
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <script src="language-json.js"></script>
+    <script src="toast-notifications.js"></script>
+</head>
+<body class="min-h-screen bg-gradient-to-br from-green-50 to-emerald-50">
+    <!-- Navigation -->
+    <nav class="bg-white shadow-lg">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+            <div class="flex justify-between items-center h-16">
+                <div class="flex items-center space-x-4">
+                    <h1 class="text-2xl font-bold text-green-600">🌾 AgriAdvisor</h1>
+                    <span class="text-gray-600">|</span>
+                    <span class="text-lg font-semibold text-gray-700" data-translate="cropDiseaseLibrary">Crop Disease Library</span>
+                </div>
+                <div class="flex items-center space-x-6">
+                    <!-- Language Selector -->
+                    <div class="flex items-center space-x-2 bg-gray-50 px-3 py-1 rounded-full border border-gray-200">
+                        <button onclick="changeLanguage('en')" class="w-8 h-8 rounded-full flex items-center justify-center text-xs font-bold transition-all border border-gray-200 hover:bg-green-50" id="lang-en">EN</button>
+                        <button onclick="changeLanguage('hi')" class="w-8 h-8 rounded-full flex items-center justify-center text-xs font-bold transition-all border border-gray-200 hover:bg-green-50" id="lang-hi">हिं</button>
+                        <button onclick="changeLanguage('gu')" class="w-8 h-8 rounded-full flex items-center justify-center text-xs font-bold transition-all border border-gray-200 hover:bg-green-50" id="lang-gu">ગુ</button>
+                    </div>
+                    <a href="dashboard_simple.html" class="text-green-600 hover:text-green-700 font-semibold flex items-center" data-translate="equipmentBackToDashboard">
+                        <i class="fas fa-arrow-left mr-2"></i> Dashboard
+                    </a>
+                </div>
+            </div>
+        </div>
+    </nav>
+
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
+        <!-- Header -->
+        <div class="bg-gradient-to-r from-red-600 via-orange-600 to-yellow-600 rounded-3xl shadow-2xl p-10 text-white mb-8">
+            <h2 class="text-5xl font-bold mb-2"><i class="fas fa-disease"></i> <span data-translate="diseaseLibraryTitle">Crop Disease Library</span></h2>
+            <p class="text-xl opacity-90" data-translate="diseaseLibraryHeaderSubtitle">Identify and treat common crop diseases</p>
+        </div>
+
+        <!-- Search Bar -->
+        <div class="bg-gradient-to-br from-orange-50 to-red-100 border-2 border-orange-300 rounded-2xl shadow-xl p-6 mb-8">
+            <div class="flex gap-4">
+                <input type="text" id="searchDisease" placeholder="Search: potato, rice, wheat..." data-translate-placeholder="searchDiseasePlaceholder"
+                       class="flex-1 px-4 py-3 border-2 border-orange-300 rounded-lg focus:border-red-500 outline-none bg-white/80 backdrop-blur-sm">
+                <select id="filterCrop" class="px-4 py-3 border-2 border-orange-300 rounded-lg focus:border-red-500 outline-none bg-white/80 backdrop-blur-sm">
+                    <option value="" data-translate="allCrops">All Crops</option>
+                    <option value="Rice" data-translate="rice">Rice</option>
+                    <option value="Wheat" data-translate="wheat">Wheat</option>
+                    <option value="Cotton" data-translate="cotton">Cotton</option>
+                    <option value="Tomato" data-translate="tomato">Tomato</option>
+                    <option value="Potato" data-translate="potato">Potato</option>
+                </select>
+                <button onclick="searchDiseases()" class="bg-gradient-to-r from-red-600 to-orange-600 hover:from-red-700 hover:to-orange-700 text-white font-bold px-8 py-3 rounded-lg shadow-lg">
+                    <i class="fas fa-search"></i> <span data-translate="search">Search</span>
+                </button>
+            </div>
+        </div>
+
+        <!-- Disease Cards -->
+        <div id="diseaseGrid" class="grid md:grid-cols-2 lg:grid-cols-3 gap-6">
+            <!-- Diseases will be loaded here -->
+        </div>
+    </div>
+
+    <!-- Disease Detail Modal -->
+    <div id="diseaseModal" class="hidden fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50 p-4 overflow-y-auto" onclick="closeModalOnOutsideClick(event)">
+        <div class="bg-white rounded-2xl max-w-3xl w-full my-8 max-h-[90vh] overflow-y-auto" onclick="event.stopPropagation()">
+            <div class="p-8">
+                <div class="flex justify-between items-start mb-6 sticky top-0 bg-white pb-4 border-b z-10">
+                    <h3 id="modalTitle" class="text-3xl font-bold text-gray-900"></h3>
+                    <button onclick="closeModal()" class="text-gray-500 hover:text-gray-700 text-2xl">×</button>
+                </div>
+                <div id="modalContent"></div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        const token = localStorage.getItem('authToken');
+        if (!token) window.location.href = 'index.html';
+
+        const diseases = [
+            {
+                id: 1,
+                nameKey: "riceBlastName",
+                cropKey: "rice",
+                keywords: ["rice", "chawal", "ચોખા", "धान", "dhan", "chokha"],
+                severity: "High",
+                symptomsKey: "riceBlastSymptoms",
+                causesKey: "riceBlastCauses",
+                treatmentKey: "riceBlastTreatment",
+                preventionKey: "riceBlastPrevention",
+                icon: "🌾",
+                color: "red"
+            },
+            {
+                id: 2,
+                nameKey: "bacterialBlightName",
+                cropKey: "rice",
+                keywords: ["rice", "chawal", "ચોખા", "धान", "dhan", "chokha"],
+                severity: "High",
+                symptomsKey: "bacterialBlightSymptoms",
+                causesKey: "bacterialBlightCauses",
+                treatmentKey: "bacterialBlightTreatment",
+                preventionKey: "bacterialBlightPrevention",
+                icon: "🌾",
+                color: "orange"
+            },
+            {
+                id: 3,
+                nameKey: "wheatRustName",
+                cropKey: "wheat",
+                keywords: ["wheat", "gehun", "ઘઉં", "गेहूं", "ghau"],
+                severity: "High",
+                symptomsKey: "wheatRustSymptoms",
+                causesKey: "wheatRustCauses",
+                treatmentKey: "wheatRustTreatment",
+                preventionKey: "wheatRustPrevention",
+                icon: "🌾",
+                color: "red"
+            },
+            {
+                id: 4,
+                nameKey: "cottonWiltName",
+                cropKey: "cotton",
+                keywords: ["cotton", "kapas", "કપાસ", "कपास", "rui"],
+                severity: "High",
+                symptomsKey: "cottonWiltSymptoms",
+                causesKey: "cottonWiltCauses",
+                treatmentKey: "cottonWiltTreatment",
+                preventionKey: "cottonWiltPrevention",
+                icon: "🌱",
+                color: "red"
+            },
+            {
+                id: 5,
+                nameKey: "lateBlightName",
+                cropKey: "potato",
+                keywords: ["potato", "aloo", "બટાકા", "आलू", "bataka", "batata"],
+                severity: "Very High",
+                symptomsKey: "lateBlightSymptoms",
+                causesKey: "lateBlightCauses",
+                treatmentKey: "lateBlightTreatment",
+                preventionKey: "lateBlightPrevention",
+                icon: "🥔",
+                color: "red"
+            },
+            {
+                id: 6,
+                nameKey: "tomatoLeafCurlName",
+                cropKey: "tomato",
+                keywords: ["tomato", "tamatar", "ટામેટા", "टमाटर", "tameta"],
+                severity: "High",
+                symptomsKey: "tomatoLeafCurlSymptoms",
+                causesKey: "tomatoLeafCurlCauses",
+                treatmentKey: "tomatoLeafCurlTreatment",
+                preventionKey: "tomatoLeafCurlPrevention",
+                icon: "🍅",
+                color: "orange"
+            },
+            {
+                id: 7,
+                nameKey: "powderyMildewName",
+                cropKey: "wheat",
+                keywords: ["wheat", "gehun", "ઘઉં", "गेहूं", "ghau"],
+                severity: "Medium",
+                symptomsKey: "powderyMildewSymptoms",
+                causesKey: "powderyMildewCauses",
+                treatmentKey: "powderyMildewTreatment",
+                preventionKey: "powderyMildewPrevention",
+                icon: "🌾",
+                color: "yellow"
+            },
+            {
+                id: 8,
+                nameKey: "bacterialWiltName",
+                cropKey: "tomato",
+                keywords: ["tomato", "tamatar", "ટામેટા", "टमाटर", "tameta"],
+                severity: "Very High",
+                symptomsKey: "bacterialWiltSymptoms",
+                causesKey: "bacterialWiltCauses",
+                treatmentKey: "bacterialWiltTreatment",
+                preventionKey: "bacterialWiltPrevention",
+                icon: "🍅",
+                color: "red"
+            }
+        ];
+
+        function t(key) {
+            return (window.translations && window.translations[key]) || key;
+        }
+
+        function displayDiseases(diseasesToShow = diseases) {
+            const grid = document.getElementById('diseaseGrid');
+            
+            if (diseasesToShow.length === 0) {
+                grid.innerHTML = `<div class="col-span-full text-center py-12 text-gray-500"><i class="fas fa-search text-4xl mb-4"></i><p class="text-xl">${t('noDiseasesFound')}</p></div>`;
+                return;
+            }
+
+            grid.innerHTML = diseasesToShow.map(disease => `
+                <div class="bg-gradient-to-br from-red-50 to-orange-100 border-2 border-red-200 rounded-2xl shadow-lg hover:shadow-2xl transition-all p-6 cursor-pointer hover:scale-105" onclick="showDiseaseDetail(${disease.id})">
+                    <div class="flex items-start justify-between mb-4">
+                        <div class="text-5xl">${disease.icon}</div>
+                        <span class="px-3 py-1 rounded-full text-xs font-bold ${getSeverityClass(disease.severity)}">
+                            ${t('severity')}: ${t('severity' + disease.severity.replace(' ', ''))}
+                        </span>
+                    </div>
+                    <h3 class="text-xl font-bold text-gray-900 mb-2">${t(disease.nameKey)}</h3>
+                    <p class="text-sm text-gray-700 font-semibold mb-3"><i class="fas fa-seedling"></i> ${t(disease.cropKey)}</p>
+                    <p class="text-sm text-gray-800 mb-4">${t(disease.symptomsKey).substring(0, 80)}...</p>
+                    <button class="text-red-600 hover:text-red-700 font-semibold text-sm">
+                        ${t('viewDetails')} <i class="fas fa-arrow-right"></i>
+                    </button>
+                </div>
+            `).join('');
+        }
+
+        function getSeverityClass(severity) {
+            const classes = {
+                'Very High': 'bg-red-100 text-red-700',
+                'High': 'bg-orange-100 text-orange-700',
+                'Medium': 'bg-yellow-100 text-yellow-700',
+                'Low': 'bg-green-100 text-green-700'
+            };
+            return classes[severity] || 'bg-gray-100 text-gray-700';
+        }
+
+
+
+        function showDiseaseDetail(id) {
+            const disease = diseases.find(d => d.id === id);
+            if (!disease) return;
+
+            document.getElementById('modalTitle').textContent = t(disease.nameKey);
+            document.getElementById('modalContent').innerHTML = `
+                <div class="space-y-6">
+                    <div class="flex items-center gap-4">
+                        <span class="text-6xl">${disease.icon}</span>
+                        <div>
+                            <p class="text-lg font-semibold text-gray-700"><i class="fas fa-seedling"></i> ${t(disease.cropKey)}</p>
+                            <span class="px-3 py-1 rounded-full text-sm font-bold ${getSeverityClass(disease.severity)}">
+                                ${t('severity')}: ${t('severity' + disease.severity.replace(' ', ''))}
+                            </span>
+                        </div>
+                    </div>
+
+                    <div class="bg-red-50 border-l-4 border-red-500 p-4 rounded">
+                        <h4 class="font-bold text-red-900 mb-2"><i class="fas fa-exclamation-triangle"></i> ${t('symptoms')}</h4>
+                        <p class="text-red-800">${t(disease.symptomsKey)}</p>
+                    </div>
+
+                    <div class="bg-orange-50 border-l-4 border-orange-500 p-4 rounded">
+                        <h4 class="font-bold text-orange-900 mb-2"><i class="fas fa-bug"></i> ${t('causes')}</h4>
+                        <p class="text-orange-800">${t(disease.causesKey)}</p>
+                    </div>
+
+                    <div class="bg-blue-50 border-l-4 border-blue-500 p-4 rounded">
+                        <h4 class="font-bold text-blue-900 mb-2"><i class="fas fa-pills"></i> ${t('treatment')}</h4>
+                        <p class="text-blue-800">${t(disease.treatmentKey)}</p>
+                    </div>
+
+                    <div class="bg-green-50 border-l-4 border-green-500 p-4 rounded">
+                        <h4 class="font-bold text-green-900 mb-2"><i class="fas fa-shield-alt"></i> ${t('prevention')}</h4>
+                        <p class="text-green-800">${t(disease.preventionKey)}</p>
+                    </div>
+                </div>
+            `;
+
+            document.getElementById('diseaseModal').classList.remove('hidden');
+            document.body.style.overflow = 'hidden'; // Prevent body scroll when modal is open
+        }
+
+        function closeModal() {
+            document.getElementById('diseaseModal').classList.add('hidden');
+            document.body.style.overflow = 'auto'; // Re-enable body scroll
+        }
+
+        function closeModalOnOutsideClick(event) {
+            if (event.target.id === 'diseaseModal') {
+                closeModal();
+            }
+        }
+
+        // Language Management
+        let currentLang = localStorage.getItem('selectedLanguage') || 'en';
+
+        async function loadTranslations(lang) {
+            try {
+                const response = await fetch(`languages/${lang}.json`);
+                window.translations = await response.json();
+                updateUI();
+                displayDiseases(); // Re-render diseases with new translations
+            } catch (error) {
+                console.error('Error loading translations:', error);
+            }
+        }
+
+        function updateUI() {
+            document.querySelectorAll('[data-translate]').forEach(el => {
+                const key = el.getAttribute('data-translate');
+                if (window.translations[key]) {
+                    el.textContent = window.translations[key];
+                }
+            });
+
+            document.querySelectorAll('[data-translate-placeholder]').forEach(el => {
+                const key = el.getAttribute('data-translate-placeholder');
+                if (window.translations[key]) {
+                    el.placeholder = window.translations[key];
+                }
+            });
+
+            // Update active state of language buttons
+            ['en', 'hi', 'gu'].forEach(lang => {
+                const btn = document.getElementById(`lang-${lang}`);
+                if (btn) {
+                    if (lang === currentLang) {
+                        btn.classList.add('bg-green-600', 'text-white', 'border-green-600');
+                        btn.classList.remove('bg-white', 'text-gray-700');
+                    } else {
+                        btn.classList.remove('bg-green-600', 'text-white', 'border-green-600');
+                        btn.classList.add('bg-white', 'text-gray-700');
+                    }
+                }
+            });
+        }
+
+        function changeLanguage(lang) {
+            currentLang = lang;
+            localStorage.setItem('selectedLanguage', lang);
+            loadTranslations(lang);
+        }
+
+        function searchDiseases() {
+            const searchTerm = document.getElementById('searchDisease').value.toLowerCase();
+            const selectedCrop = document.getElementById('filterCrop').value;
+
+            const filtered = diseases.filter(disease => {
+                const name = t(disease.nameKey).toLowerCase();
+                const crop = t(disease.cropKey).toLowerCase();
+                const matchesSearch = name.includes(searchTerm) || 
+                                    disease.keywords.some(k => k.toLowerCase().includes(searchTerm));
+                const matchesCrop = selectedCrop === "" || disease.cropKey.toLowerCase() === selectedCrop.toLowerCase();
+                return matchesSearch && matchesCrop;
+            });
+
+            displayDiseases(filtered);
+        }
+
+        // Initialize
+        loadTranslations(currentLang);
+
+        // Search on enter key
+        document.getElementById('searchDisease').addEventListener('keyup', function(e) {
+            if (e.key === 'Enter') searchDiseases();
+        });
+
+        document.getElementById('filterCrop').addEventListener('change', searchDiseases);
+    </script>
+
+    <script>
+        fetch('footer.html')
+            .then(response => response.text())
+            .then(html => document.body.insertAdjacentHTML('beforeend', html));
+    </script>
+</body>
+</html>

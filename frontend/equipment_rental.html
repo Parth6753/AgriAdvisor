@@ -1,0 +1,706 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Equipment Rental - AgriAdvisor</title>
+    
+    <!-- Favicon -->
+    <link rel="icon" href="data:image/svg+xml,<svg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 100 100%22><text y=%22.9em%22 font-size=%2290%22>🚜</text></svg>">
+    <link rel="apple-touch-icon" href="data:image/svg+xml,<svg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 100 100%22><text y=%22.9em%22 font-size=%2290%22>🚜</text></svg>">
+    
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <script src="language-json.js"></script>
+    <script src="toast-notifications.js"></script>
+    <style>
+        .lang-btn {
+            width: 36px;
+            height: 36px;
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            background: rgba(255, 255, 255, 0.8);
+            border: 2px solid #e5e7eb;
+            cursor: pointer;
+            transition: all 0.3s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+            position: relative;
+            font-size: 0.75rem;
+            font-weight: 700;
+            color: #374151;
+        }
+
+        .lang-btn:hover {
+            transform: scale(1.1) translateY(-2px);
+            border-color: #10b981;
+            background: white;
+        }
+
+        .lang-btn.active {
+            background: #ecfdf5;
+            border-color: #10b981;
+            color: #047857;
+            box-shadow: 0 0 10px rgba(16, 185, 129, 0.2);
+        }
+
+        .lang-tooltip {
+            position: absolute;
+            bottom: -30px;
+            left: 50%;
+            transform: translateX(-50%) translateY(10px);
+            background: rgba(0, 0, 0, 0.8);
+            color: white;
+            padding: 4px 8px;
+            border-radius: 4px;
+            font-size: 0.7rem;
+            opacity: 0;
+            pointer-events: none;
+            transition: all 0.3s ease;
+            white-space: nowrap;
+            z-index: 50;
+        }
+
+        .lang-btn:hover .lang-tooltip {
+            opacity: 1;
+            transform: translateX(-50%) translateY(0);
+        }
+    </style>
+</head>
+<body class="min-h-screen bg-gradient-to-br from-blue-50 to-indigo-50">
+    <!-- Navigation -->
+    <nav class="bg-white shadow-lg">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+            <div class="flex justify-between items-center h-16">
+                <div class="flex items-center space-x-4">
+                    <h1 class="text-2xl font-bold text-green-600">🌾 AgriAdvisor</h1>
+                    <span class="text-gray-600">|</span>
+                    <span class="text-lg font-semibold text-gray-700" data-translate="equipmentRental">Equipment Rental</span>
+                    <span class="text-gray-400">|</span>
+                    <div class="flex items-center space-x-2 bg-gray-50 px-3 py-1.5 rounded-full border-2 border-gray-100">
+                        <button onclick="changeLanguage('en')" class="lang-btn group" id="lang-en" title="English">
+                            EN
+                            <span class="lang-tooltip">English</span>
+                        </button>
+                        <button onclick="changeLanguage('hi')" class="lang-btn group" id="lang-hi" title="Hindi">
+                            हिं
+                            <span class="lang-tooltip">Hindi</span>
+                        </button>
+                        <button onclick="changeLanguage('gu')" class="lang-btn group" id="lang-gu" title="Gujarati">
+                            ગુ
+                            <span class="lang-tooltip">Gujarati</span>
+                        </button>
+                    </div>
+                </div>
+                <div class="flex items-center space-x-4">
+                    <a href="dashboard_simple.html" class="text-green-600 hover:text-green-700 font-semibold" data-translate="equipmentBackToDashboard">← Back to Dashboard</a>
+                </div>
+            </div>
+        </div>
+    </nav>
+
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
+        <div class="bg-gradient-to-r from-blue-600 via-indigo-600 to-purple-600 rounded-3xl shadow-2xl p-10 text-white mb-8">
+            <h2 class="text-5xl font-bold mb-2"><i class="fas fa-tractor"></i> <span data-translate="equipmentRental">Equipment Rental</span></h2>
+            <p class="text-xl opacity-90" data-translate="equipmentRentalSubtitle">Rent modern farming equipment at affordable rates</p>
+        </div>
+
+        <!-- Stats -->
+        <div class="grid md:grid-cols-3 gap-6 mb-8">
+            <div class="bg-gradient-to-br from-blue-500/10 to-blue-600/20 backdrop-blur-sm border-2 border-blue-400/30 rounded-2xl shadow-xl p-6">
+                <div class="text-3xl mb-2"><i class="fas fa-tractor text-blue-600"></i></div>
+                <div class="text-sm text-blue-700 font-semibold" data-translate="equipmentAvailableLabel">Available Equipment</div>
+                <div class="text-3xl font-bold text-blue-600">12</div>
+            </div>
+            <div class="bg-gradient-to-br from-green-500/10 to-green-600/20 backdrop-blur-sm border-2 border-green-400/30 rounded-2xl shadow-xl p-6">
+                <div class="text-3xl mb-2"><i class="fas fa-rupee-sign text-green-600"></i></div>
+                <div class="text-sm text-green-700 font-semibold" data-translate="equipmentStartingFrom">Starting From</div>
+                <div class="text-3xl font-bold text-green-600">₹500/<span data-translate="day">day</span></div>
+            </div>
+            <div class="bg-gradient-to-br from-orange-500/10 to-orange-600/20 backdrop-blur-sm border-2 border-orange-400/30 rounded-2xl shadow-xl p-6">
+                <div class="text-3xl mb-2"><i class="fas fa-clock text-orange-600"></i></div>
+                <div class="text-sm text-orange-700 font-semibold" data-translate="equipmentDeliveryTime">Delivery Time</div>
+                <div class="text-3xl font-bold text-orange-600" data-translate="equipmentDeliveryValue">2-4 hrs</div>
+            </div>
+        </div>
+
+        <!-- Filter -->
+        <div class="bg-gradient-to-br from-indigo-50 to-blue-100 border-2 border-indigo-300 rounded-2xl shadow-xl p-6 mb-8">
+            <div class="grid md:grid-cols-4 gap-4">
+                <select id="filterCategory" class="px-4 py-3 border-2 border-indigo-300 rounded-lg focus:border-blue-600 outline-none bg-white/80 backdrop-blur-sm">
+                    <option value="" data-translate="allEquipmentCategories">All Categories</option>
+                    <option value="Tillage" data-translate="equipmentTillage">Tillage Equipment</option>
+                    <option value="Harvesting" data-translate="equipmentHarvesting">Harvesting Equipment</option>
+                    <option value="Irrigation" data-translate="equipmentIrrigation">Irrigation Equipment</option>
+                    <option value="Spraying" data-translate="equipmentSpraying">Spraying Equipment</option>
+                </select>
+                <select id="filterPrice" class="px-4 py-3 border-2 border-indigo-300 rounded-lg focus:border-blue-600 outline-none bg-white/80 backdrop-blur-sm">
+                    <option value="" data-translate="equipmentAllPrices">All Prices</option>
+                    <option value="low" data-translate="equipmentLowPrice">Under ₹1000/day</option>
+                    <option value="medium" data-translate="equipmentMediumPrice">₹1000-₹3000/day</option>
+                    <option value="high" data-translate="equipmentHighPrice">Above ₹3000/day</option>
+                </select>
+                <input type="text" id="searchEquipment" data-translate-placeholder="equipmentSearchPlaceholder" placeholder="Search: tractor, pump, પંપ, ट्रैक्टर..." 
+                       class="px-4 py-3 border-2 border-indigo-300 rounded-lg focus:border-blue-600 outline-none bg-white/80 backdrop-blur-sm">
+                <button onclick="filterEquipment()" class="bg-gradient-to-r from-blue-600 to-indigo-600 hover:from-blue-700 hover:to-indigo-700 text-white font-bold px-6 py-3 rounded-lg shadow-lg">
+                    <i class="fas fa-filter"></i> <span data-translate="equipmentFilter">Filter</span>
+                </button>
+            </div>
+        </div>
+
+        <!-- Equipment Grid -->
+        <div id="equipmentGrid" class="grid md:grid-cols-3 gap-6 mb-8">
+            <!-- Equipment cards will be loaded here -->
+        </div>
+    </div>
+
+    <!-- Booking Modal -->
+    <div id="bookingModal" class="hidden fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50 p-4 overflow-y-auto" onclick="closeBookingModalOnOutsideClick(event)">
+        <div class="bg-white rounded-2xl max-w-2xl w-full my-8 max-h-[90vh] overflow-y-auto" onclick="event.stopPropagation()">
+            <div class="p-8">
+                <div class="flex justify-between items-start mb-6 sticky top-0 bg-white pb-4 border-b z-10">
+                    <h3 id="modalTitle" class="text-3xl font-bold text-gray-900" data-translate="equipmentBookEquipment">Book Equipment</h3>
+                    <button onclick="closeBookingModal()" class="text-gray-500 hover:text-gray-700 text-2xl">×</button>
+                </div>
+                <div id="bookingContent"></div>
+                <!-- Premium Success View -->
+                <div id="successView" class="hidden text-center py-10 animate-fade-in">
+                    <div class="mb-6">
+                        <div class="inline-flex items-center justify-center w-24 h-24 bg-green-100 rounded-full mb-4">
+                            <i class="fas fa-check-circle text-6xl text-green-500"></i>
+                        </div>
+                        <h3 class="text-4xl font-bold text-gray-900 mb-2" data-translate="equipmentBookingConfirmed">Booking Confirmed!</h3>
+                        <p class="text-xl text-gray-600 mb-8" data-translate="equipmentBookingSuccessMsg">Your request has been successfully processed.</p>
+                    </div>
+                    
+                    <div class="bg-gradient-to-br from-blue-50 to-indigo-50 border-2 border-blue-200 rounded-2xl p-8 mb-8 text-left">
+                        <div class="flex items-center gap-6 mb-6 pb-6 border-b border-blue-200">
+                            <span id="successIcon" class="text-7xl">🚜</span>
+                            <div>
+                                <h4 id="successName" class="text-2xl font-bold text-gray-900">Tractor</h4>
+                                <p id="successDates" class="text-lg text-blue-600 font-semibold italic">Oct 20 - Oct 25 (5 Days)</p>
+                            </div>
+                        </div>
+                        <div class="space-y-3 font-medium">
+                            <div class="flex justify-between text-gray-600">
+                                <span>Unit Price:</span>
+                                <span id="successPrice">₹2500/day</span>
+                            </div>
+                            <div class="flex justify-between text-gray-900 text-2xl font-bold pt-3 border-t-2 border-dashed border-blue-200">
+                                <span>Total Amount:</span>
+                                <span id="successTotal">₹12,500</span>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="text-sm text-gray-500 mb-8 bg-gray-50 p-4 rounded-lg italic">
+                        <i class="fas fa-info-circle mr-2"></i>
+                        <span data-translate="equipmentEmailSentNote">Confirmation email will be delivered shortly.</span>
+                    </div>
+
+                    <button onclick="closeBookingModal()" class="w-full bg-gradient-to-r from-blue-600 to-indigo-600 hover:from-blue-700 hover:to-indigo-700 text-white font-bold py-4 rounded-xl shadow-xl transform transition-all active:scale-95">
+                        <i class="fas fa-home mr-2"></i> <span data-translate="equipmentBackToRental">Back to Rental</span>
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        const token = localStorage.getItem('authToken');
+        console.log('Equipment Rental - Auth Token:', token);
+        
+        if (!token) {
+            console.log('No token found, redirecting to login');
+            window.location.href = 'index.html';
+        }
+
+        const equipment = [
+            {
+                id: 1,
+                name: "tractor50hp",
+                keywords: ["tractor", "ટ્રેક્ટર", "ट्रैक्टर", "traktor"],
+                category: "Tillage",
+                price: 2500,
+                unit: "day",
+                description: "Powerful 50 HP tractor for plowing and tilling",
+                features: ["Fuel efficient", "Easy to operate", "Suitable for 5-10 acres"],
+                icon: "🚜",
+                available: true
+            },
+            {
+                id: 2,
+                name: "rotavator",
+                keywords: ["rotavator", "rotary tiller", "રોટાવેટર", "रोटावेटर"],
+                category: "Tillage",
+                price: 1500,
+                unit: "day",
+                description: "Rotary tiller for soil preparation",
+                features: ["6 feet width", "Depth control", "Suitable for all soil types"],
+                icon: "⚙️",
+                available: true
+            },
+            {
+                id: 3,
+                name: "combineharvester",
+                keywords: ["harvester", "કોમ્બાઈન", "कंबाइन", "combine"],
+                category: "Harvesting",
+                price: 5000,
+                unit: "day",
+                description: "Modern combine harvester for wheat, rice, and other crops",
+                features: ["High efficiency", "Low grain loss", "Covers 5-8 acres/day"],
+                icon: "🌾",
+                available: true
+            },
+            {
+                id: 4,
+                name: "reapermachine",
+                keywords: ["reaper", "કાપણી મશીન", "कटाई मशीन", "cutting machine"],
+                category: "Harvesting",
+                price: 1200,
+                unit: "day",
+                description: "Crop cutting and bundling machine",
+                features: ["Lightweight", "Fuel efficient", "Easy maintenance"],
+                icon: "✂️",
+                available: true
+            },
+            {
+                id: 5,
+                name: "dripirrigationsystem",
+                keywords: ["drip", "irrigation", "ટીપું સિંચાઈ", "ड्रिप सिंचाई", "pani"],
+                category: "Irrigation",
+                price: 800,
+                unit: "day",
+                description: "Water-efficient drip irrigation setup",
+                features: ["Covers 2 acres", "90% water saving", "Easy installation"],
+                icon: "💧",
+                available: true
+            },
+            {
+                id: 6,
+                name: "sprinklersystem",
+                keywords: ["sprinkler", "ફુવારો", "फुहारा", "pani", "water"],
+                category: "Irrigation",
+                price: 1000,
+                unit: "day",
+                description: "Automated sprinkler irrigation system",
+                features: ["Covers 3 acres", "Uniform water distribution", "Timer control"],
+                icon: "🚿",
+                available: true
+            },
+            {
+                id: 7,
+                name: "powersprayer",
+                keywords: ["sprayer", "છંટકાવ", "छिड़काव", "spray pump"],
+                category: "Spraying",
+                price: 500,
+                unit: "day",
+                description: "High-pressure pesticide sprayer",
+                features: ["50L capacity", "Adjustable nozzle", "Battery powered"],
+                icon: "💨",
+                available: true
+            },
+            {
+                id: 8,
+                name: "dronesprayer",
+                keywords: ["drone", "ડ્રોન", "ड्रोन", "flying sprayer"],
+                category: "Spraying",
+                price: 3500,
+                unit: "day",
+                description: "Advanced agricultural drone for spraying",
+                features: ["Covers 20 acres/day", "GPS controlled", "Precise application"],
+                icon: "🚁",
+                available: false
+            },
+            {
+                id: 9,
+                name: "seeddrill",
+                keywords: ["seed drill", "બીજ ડ્રીલ", "बीज ड्रिल", "planter"],
+                category: "Tillage",
+                price: 1000,
+                unit: "day",
+                description: "Mechanical seed planting machine",
+                features: ["Uniform spacing", "Depth control", "Covers 5 acres/day"],
+                icon: "🌱",
+                available: true
+            },
+            {
+                id: 10,
+                name: "threshermachine",
+                keywords: ["thresher", "થ્રેશર", "थ्रेशर", "dhan machine"],
+                category: "Harvesting",
+                price: 1800,
+                unit: "day",
+                description: "Grain separation machine",
+                features: ["High capacity", "Clean output", "Low grain damage"],
+                icon: "⚡",
+                available: true
+            },
+            {
+                id: 11,
+                name: "waterpump5hp",
+                keywords: ["pump", "પંપ", "पंप", "pani pump", "water"],
+                category: "Irrigation",
+                price: 600,
+                unit: "day",
+                description: "Diesel water pump for irrigation",
+                features: ["High flow rate", "Fuel efficient", "Portable"],
+                icon: "⛽",
+                available: true
+            },
+            {
+                id: 12,
+                name: "cultivator",
+                keywords: ["cultivator", "કલ્ટીવેટર", "कल्टीवेटर", "kheti machine"],
+                category: "Tillage",
+                price: 900,
+                unit: "day",
+                description: "Soil cultivation and weed removal",
+                features: ["9 tines", "Adjustable depth", "Suitable for all crops"],
+                icon: "🔧",
+                available: true
+            }
+        ];
+
+        function displayEquipment(equipmentList = equipment) {
+            console.log('displayEquipment called with', equipmentList.length, 'items');
+            const grid = document.getElementById('equipmentGrid');
+            
+            if (!grid) {
+                console.error('Equipment grid element not found!');
+                return;
+            }
+            
+            if (equipmentList.length === 0) {
+                grid.innerHTML = '<div class="col-span-full text-center py-12 text-gray-500"><i class="fas fa-search text-4xl mb-4"></i><p class="text-xl">No equipment found</p></div>';
+                return;
+            }
+
+            try {
+                grid.innerHTML = equipmentList.map(item => `
+                <div class="bg-gradient-to-br from-blue-50 to-indigo-100 border-2 border-blue-300 rounded-2xl shadow-lg hover:shadow-2xl transition-all overflow-hidden hover:scale-105">
+                    <div class="bg-gradient-to-r from-blue-500 to-indigo-500 p-6 text-center group">
+                        <div class="text-6xl mb-2 transform transition-transform group-hover:scale-110 group-hover:rotate-6">${item.icon}</div>
+                        <h3 class="text-xl font-bold text-white">${languageManager.translate(item.name) || item.name}</h3>
+                    </div>
+                    <div class="p-6">
+                        <div class="flex justify-between items-center mb-4">
+                            <span class="px-3 py-1 bg-blue-100 text-blue-700 rounded-full text-xs font-bold ring-2 ring-blue-200">${languageManager.translate('equipment' + item.category) || item.category}</span>
+                            <span class="${item.available ? 'text-green-600' : 'text-red-600'} font-semibold text-sm flex items-center gap-1">
+                                <span class="relative flex h-3 w-3">
+                                    <span class="animate-ping absolute inline-flex h-full w-full rounded-full ${item.available ? 'bg-green-400' : 'bg-red-400'} opacity-75"></span>
+                                    <span class="relative inline-flex rounded-full h-3 w-3 ${item.available ? 'bg-green-600' : 'bg-red-600'}"></span>
+                                </span>
+                                ${item.available ? languageManager.translate('equipmentAvailable') : languageManager.translate('equipmentBooked')}
+                            </span>
+                        </div>
+                        <p class="text-gray-700 mb-4 h-12 overflow-hidden text-sm italic">${languageManager.translate(item.name + 'Desc') || item.description}</p>
+                        <div class="mb-4 bg-white/50 p-4 rounded-xl border border-blue-100">
+                            <p class="text-sm font-bold text-blue-700 mb-3 border-b border-blue-200 pb-2">
+                                <i class="fas fa-star mr-1"></i> ${languageManager.translate('equipmentFeatures') || 'Key Features'}
+                            </p>
+                            <ul class="text-sm text-gray-600 space-y-2">
+                                ${item.features.map((f, i) => `
+                                    <li class="flex items-center gap-3">
+                                        <i class="fas fa-check-circle text-green-500 text-xs"></i> 
+                                        <span>${languageManager.translate(item.name + 'Feature' + (i+1)) || f}</span>
+                                    </li>
+                                `).join('')}
+                            </ul>
+                        </div>
+                        <div class="flex justify-between items-center pt-4 border-t border-blue-200">
+                            <div>
+                                <div class="text-3xl font-bold text-blue-600">₹${item.price}</div>
+                                <div class="text-sm text-gray-500 uppercase tracking-tighter">${languageManager.translate('equipmentPer')} ${languageManager.translate('equipment' + item.unit.charAt(0).toUpperCase() + item.unit.slice(1))}</div>
+                            </div>
+                            <button onclick="bookEquipment(${item.id})" 
+                                    ${!item.available ? 'disabled' : ''}
+                                    class="${item.available ? 'bg-gradient-to-r from-blue-600 to-indigo-600 hover:from-blue-700 hover:to-indigo-700' : 'bg-gray-400 cursor-not-allowed'} text-white font-bold px-5 py-3 rounded-lg transition-all shadow-md active:scale-95">
+                                ${item.available ? '<i class="fas fa-calendar-check mr-2"></i>' + languageManager.translate('equipmentBookNow') : languageManager.translate('equipmentNotAvailable')}
+                            </button>
+                        </div>
+                    </div>
+                </div>
+            `).join('');
+                console.log('Equipment grid HTML updated successfully');
+            } catch (error) {
+                console.error('Error displaying equipment:', error);
+                grid.innerHTML = '<div class="col-span-full text-center py-12 text-red-500"><i class="fas fa-exclamation-triangle text-4xl mb-4"></i><p class="text-xl">Error loading equipment. Please refresh the page.</p></div>';
+            }
+        }
+
+        function filterEquipment() {
+            const category = document.getElementById('filterCategory').value;
+            const priceRange = document.getElementById('filterPrice').value;
+            const search = document.getElementById('searchEquipment').value.toLowerCase();
+
+            let filtered = equipment;
+
+            if (category) {
+                filtered = filtered.filter(e => e.category === category);
+            }
+
+            if (priceRange) {
+                filtered = filtered.filter(e => {
+                    if (priceRange === 'low') return e.price < 1000;
+                    if (priceRange === 'medium') return e.price >= 1000 && e.price <= 3000;
+                    if (priceRange === 'high') return e.price > 3000;
+                    return true;
+                });
+            }
+
+            if (search) {
+                filtered = filtered.filter(e => 
+                    e.name.toLowerCase().includes(search) ||
+                    e.description.toLowerCase().includes(search) ||
+                    e.keywords.some(keyword => keyword.toLowerCase().includes(search))
+                );
+            }
+
+            displayEquipment(filtered);
+        }
+
+        function bookEquipment(id) {
+            const item = equipment.find(e => e.id === id);
+            if (!item || !item.available) return;
+
+            document.getElementById('bookingContent').innerHTML = `
+                <div class="space-y-6">
+                    <div class="bg-gradient-to-br from-blue-50 to-indigo-100 p-6 rounded-2xl border-2 border-blue-200">
+                        <div class="flex items-center gap-6 mb-4">
+                            <span class="text-7xl animate-bounce-slow">${item.icon}</span>
+                            <div>
+                                <h4 class="text-3xl font-bold text-gray-900">${languageManager.translate(item.name) || item.name}</h4>
+                                <span class="px-3 py-1 bg-blue-600 text-white rounded-full text-xs font-bold uppercase">${languageManager.translate('equipment' + item.category) || item.category}</span>
+                            </div>
+                        </div>
+                        <div class="text-4xl font-black text-blue-600">₹${item.price} <span class="text-lg text-gray-500 font-medium">/ ${languageManager.translate('equipment' + item.unit.charAt(0).toUpperCase() + item.unit.slice(1))}</span></div>
+                    </div>
+
+                    <form id="bookingForm" onsubmit="submitBooking(event, ${item.id})">
+                        <div class="space-y-4">
+                            <div>
+                                <label class="block text-gray-700 font-semibold mb-2" data-translate="equipmentStartDate">Start Date</label>
+                                <input type="date" id="startDate" required
+                                       class="w-full px-4 py-3 border-2 border-gray-300 rounded-lg focus:border-blue-600 outline-none">
+                            </div>
+                            <div>
+                                <label class="block text-gray-700 font-semibold mb-2" data-translate="equipmentNumDays">Number of Days</label>
+                                <input type="number" id="numDays" min="1" value="1" required
+                                       onchange="calculateTotal(${item.price})"
+                                       class="w-full px-4 py-3 border-2 border-gray-300 rounded-lg focus:border-blue-600 outline-none">
+                            </div>
+                            <div>
+                                <label class="block text-gray-700 font-semibold mb-2" data-translate="equipmentDeliveryAddress">Delivery Address</label>
+                                <textarea id="address" rows="3" required
+                                          class="w-full px-4 py-3 border-2 border-gray-300 rounded-lg focus:border-blue-600 outline-none"></textarea>
+                            </div>
+                            <div>
+                                <label class="block text-gray-700 font-semibold mb-2" data-translate="equipmentContactEmail">Contact Email</label>
+                                <input type="email" id="bookingEmail" required
+                                       data-translate-placeholder="equipmentEmailPlaceholder"
+                                       placeholder="your-email@gmail.com"
+                                       class="w-full px-4 py-3 border-2 border-gray-300 rounded-lg focus:border-blue-600 outline-none">
+                                <p class="text-xs text-gray-500 mt-1" data-translate="equipmentBookingEmailDesc">Booking confirmation will be sent to this email</p>
+                            </div>
+                            <div>
+                                <label class="block text-gray-700 font-semibold mb-2" data-translate="equipmentContactNumber">Contact Number</label>
+                                <input type="tel" id="phone" required pattern="[0-9]{10}" maxlength="10"
+                                       data-translate-placeholder="equipmentPhonePlaceholder"
+                                       placeholder="10-digit mobile number"
+                                       class="w-full px-4 py-3 border-2 border-gray-300 rounded-lg focus:border-blue-600 outline-none">
+                            </div>
+                            <div class="bg-green-50 p-4 rounded-lg">
+                                <div class="flex justify-between items-center">
+                                    <span class="text-lg font-semibold text-gray-700" data-translate="equipmentTotalAmount">Total Amount:</span>
+                                    <span id="totalAmount" class="text-3xl font-bold text-green-600">₹${item.price}</span>
+                                </div>
+                            </div>
+                            <button type="submit" class="w-full bg-blue-600 hover:bg-blue-700 text-white font-bold py-4 rounded-lg text-lg">
+                                <i class="fas fa-check-circle"></i> <span data-translate="equipmentConfirmBooking">Confirm Booking</span>
+                            </button>
+                        </div>
+                    </form>
+                </div>
+            `;
+
+            document.getElementById('bookingModal').classList.remove('hidden');
+            document.body.style.overflow = 'hidden'; // Prevent body scroll when modal is open
+            
+            // Set minimum date to today
+            const today = new Date().toISOString().split('T')[0];
+            document.getElementById('startDate').min = today;
+            document.getElementById('startDate').value = today;
+        }
+
+        function calculateTotal(pricePerDay) {
+            const days = parseInt(document.getElementById('numDays').value) || 1;
+            const total = pricePerDay * days;
+            document.getElementById('totalAmount').textContent = '₹' + total.toLocaleString();
+        }
+
+        async function submitBooking(event, equipmentId) {
+            event.preventDefault();
+            
+            const equipmentItem = equipment.find(e => e.id === equipmentId);
+            const startDate = document.getElementById('startDate').value;
+            const numDays = parseInt(document.getElementById('numDays').value);
+            const address = document.getElementById('address').value;
+            const phone = document.getElementById('phone').value;
+            const email = document.getElementById('bookingEmail').value;
+            
+            // Validate email
+            const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+            if (!emailRegex.test(email)) {
+                toast.warning('Please enter a valid email address');
+                return;
+            }
+            
+            // Calculate return date
+            const start = new Date(startDate);
+            const returnDate = new Date(start);
+            returnDate.setDate(returnDate.getDate() + numDays);
+            
+            const booking = {
+                equipmentId: equipmentId,
+                equipmentName: equipmentItem.name,
+                equipmentIcon: equipmentItem.icon,
+                price: equipmentItem.price,
+                startDate: startDate,
+                returnDate: returnDate.toISOString().split('T')[0],
+                numDays: numDays,
+                address: address,
+                phone: phone,
+                email: email,
+                totalAmount: equipmentItem.price * numDays,
+                status: 'active',
+                timestamp: new Date().toISOString()
+            };
+
+            // Save to localStorage
+            const user = JSON.parse(localStorage.getItem('user'));
+            const bookingsKey = `equipmentBookings_${user.user_id || user.username}`;
+            let bookings = JSON.parse(localStorage.getItem(bookingsKey)) || [];
+            bookings.push(booking);
+            localStorage.setItem(bookingsKey, JSON.stringify(bookings));
+
+            // Send booking confirmation email
+            try {
+                const response = await fetch('http://localhost:5000/api/equipment/book', {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json',
+                        'Authorization': `Bearer ${localStorage.getItem('authToken')}`
+                    },
+                    body: JSON.stringify(booking)
+                });
+
+                const data = await response.json();
+                
+                if (data.success) {
+                    showSuccessView(booking);
+                } else {
+                    showSuccessView(booking, 'Email notification failed. Booking saved locally.');
+                    toast.warning('Booking saved! Note: Email notification failed.');
+                }
+            } catch (error) {
+                console.error('Error sending confirmation:', error);
+                showSuccessView(booking, 'Email notification may be delayed. Booking saved locally.');
+                toast.info('Booking saved locally.');
+            }
+        }
+
+        function showSuccessView(booking, errorMsg = '') {
+            document.getElementById('modalTitle').classList.add('hidden');
+            document.getElementById('bookingContent').classList.add('hidden');
+            
+            const successView = document.getElementById('successView');
+            successView.classList.remove('hidden');
+            
+            document.getElementById('successIcon').innerText = booking.equipmentIcon;
+            document.getElementById('successName').innerText = languageManager.translate(booking.equipmentName) || booking.equipmentName;
+            document.getElementById( 'successDates' ).innerText = `${ booking.startDate } to ${ booking.returnDate } (${ booking.numDays } ${ languageManager.translate( 'equipmentDays' ) || 'Days' })`;
+            document.getElementById( 'successPrice' ).innerText = `₹${ booking.price }/${ languageManager.translate( 'equipmentDay' ) }`;
+            document.getElementById( 'successTotal' ).innerText = `₹${ booking.totalAmount }`;
+            
+            if (errorMsg) {
+                // Could display errorMsg in the info box if needed
+            }
+            
+            // Success Animation
+            confetti({
+                particleCount: 150,
+                spread: 70,
+                origin: { y: 0.6 },
+                colors: ['#2563eb', '#4f46e5', '#10b981']
+            });
+        }
+
+        function closeBookingModal() {
+            document.getElementById('bookingModal').classList.add('hidden');
+            document.body.style.overflow = 'auto';
+            
+            // Reset modal state for next time
+            setTimeout(() => {
+                document.getElementById('modalTitle').classList.remove('hidden');
+                document.getElementById('bookingContent').classList.remove('hidden');
+                document.getElementById('successView').classList.add('hidden');
+            }, 300);
+        }
+
+        function closeBookingModalOnOutsideClick(event) {
+            if (event.target.id === 'bookingModal') {
+                closeBookingModal();
+            }
+        }
+
+        // Initialize
+        document.addEventListener('DOMContentLoaded', async function() {
+            console.log('DOM loaded, initializing equipment rental page...');
+            
+            // Wait for language system to load
+            if (window.languageManager) {
+                await languageManager.init();
+                
+                // Set active class on the current language button
+                const currentLang = languageManager.getLanguage();
+                const activeBtn = document.getElementById(`lang-${currentLang}`);
+                if (activeBtn) activeBtn.classList.add('active');
+            }
+            
+            displayEquipment();
+            
+            // Re-render equipment when language changes
+            window.addEventListener('languageChanged', () => {
+                displayEquipment();
+                
+                // Update active button state
+                document.querySelectorAll('.lang-btn').forEach(btn => btn.classList.remove('active'));
+                const currentLang = languageManager.getLanguage();
+                const activeBtn = document.getElementById(`lang-${currentLang}`);
+                if (activeBtn) activeBtn.classList.add('active');
+            });
+        });
+
+        // Override changeLanguage to emit event and update active state
+        const originalChangeLanguage = window.changeLanguage;
+        window.changeLanguage = async function(lang) {
+            if (originalChangeLanguage) originalChangeLanguage(lang);
+            window.dispatchEvent(new CustomEvent('languageChanged', { detail: { language: lang } }));
+        };
+
+        // Filter on change
+        document.getElementById('filterCategory').addEventListener('change', filterEquipment);
+        document.getElementById('filterPrice').addEventListener('change', filterEquipment);
+        document.getElementById('searchEquipment').addEventListener('keyup', function(e) {
+            if (e.key === 'Enter') filterEquipment();
+        });
+    </script>
+
+    <script>
+        fetch('footer.html')
+            .then(response => response.text())
+            .then(html => document.body.insertAdjacentHTML('beforeend', html));
+    </script>
+</body>
+</html>
