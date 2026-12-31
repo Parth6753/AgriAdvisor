@@ -1,161 +1,214 @@
-# AgriAdvisor (v1.3.2)
+# AgriAdvisor
 
-Agricultural management web application with a Flask + MySQL backend and an HTML/Tailwind/JavaScript frontend.
-
----
+AgriAdvisor is a full-stack agricultural management application built with Flask, MySQL, HTML, CSS, and JavaScript. It brings account management, crop planning, irrigation records, farm analytics, market prices, government scheme information, equipment booking, and weather tools into a single web interface.
 
 ## Features
 
-- **Authentication**: Username/password login, Gmail OTP verification, password reset via OTP, and Google OAuth sign-in.
-- **Crop Recommendation**: Soil, season, water availability, and budget-based crop suggestions with farming tips.
-- **Crop Management**: Track crops, planting/harvest dates, farm area, and yield.
-- **Irrigation Management**: Log irrigation schedules, water usage, duration, method, and cost.
-- **Equipment Rental**: Book farming equipment with automatic expense logging, email confirmation receipts, and a daily return-reminder script.
-- **Market Prices**: Live commodity prices via `data.gov.in` API with sample fallback data.
-- **Government Schemes**: Curated list of Indian agricultural schemes and eligibility details.
-- **Database Viewer & Additional Tools**: Admin viewer (`database_viewer.html`), Weather Forecast, Soil Analysis, Crop Disease Library, and Farm Analytics.
+- **User accounts:** Registration, login, OTP verification, password reset, and Google sign-in
+- **Crop management:** Add, update, track, and remove crop records
+- **Crop recommendations:** Input-based suggestions using soil, climate, season, water, and budget information
+- **Irrigation tracking:** Record water usage, duration, irrigation method, and cost
+- **Farm analytics:** Track income, expenses, crop activity, and irrigation data
+- **Market prices:** Retrieve current commodity prices from `data.gov.in`, with fallback data
+- **Government schemes:** Browse agricultural scheme categories and details
+- **Equipment rental:** Create bookings, record associated expenses, and send email receipts
+- **Weather and soil tools:** Access weather and soil-related pages
+- **Database viewer:** Inspect application statistics and user activity
+- **Notifications and reminders:** Send OTP emails, booking confirmations, and equipment return reminders
+- **Multilingual UI:** English, Hindi, and Gujarati language options
 
----
+## Technology Stack
+
+| Area | Technology |
+|---|---|
+| Backend | Python, Flask, Flask-SQLAlchemy |
+| Database | MySQL with SQLAlchemy; SQLite supported in testing configuration |
+| Authentication | bcrypt, PyJWT |
+| Email | Gmail-compatible SMTP |
+| Frontend | HTML, CSS, JavaScript, Tailwind CSS |
+| External data | data.gov.in APIs and OpenWeather integration points |
 
 ## Project Structure
 
 ```text
 AgriAdvisor/
-├── .env.example                       # Environment variables template (parent folder)
-├── .env                               # Local environment variables (parent folder)
-├── database_schema.sql                # Reference SQL schema
-├── common_queries.sql                 # Reference SQL queries
-└── agriadvisor_v1.3.2/
-    ├── backend/
-    │   ├── app_mysql.py                   # Main Flask application & API routes
-    │   ├── config.py                      # Development / Production / Testing config
-    │   ├── database.py                    # SQLAlchemy & MySQL DB initialization
-    │   ├── models.py                      # 8 SQLAlchemy ORM models
-    │   ├── crop_recommendation_helper.py  # Crop recommendation engine
-    │   ├── equipment_reminder_scheduler.py# Daily equipment return reminder emails
-    │   └── requirements.txt               # Core Python dependencies
-    ├── frontend/                          # Static HTML/CSS/JS pages served by Flask
-    ├── START_SERVER.bat                   # Windows launcher (checks MySQL & starts Flask)
-    ├── SETUP_GUIDE.md                     # Quick setup notes
-    └── README.md                          # This guide
+├── backend/
+│   ├── app_mysql.py                    # Flask application and API routes
+│   ├── config.py                       # Environment and application configuration
+│   ├── database.py                     # Database initialization and connection helpers
+│   ├── models.py                       # SQLAlchemy models
+│   ├── crop_recommendation_helper.py   # Crop recommendation logic
+│   ├── equipment_reminder_scheduler.py # Daily equipment return reminders
+│   ├── requirements.txt                # Core dependencies
+│   └── requirements_mysql.txt          # Expanded dependency set
+├── frontend/
+│   ├── index.html                      # Sign-in and registration entry point
+│   ├── dashboard_simple.html           # Main dashboard
+│   ├── crop_management.html
+│   ├── crop_recommendation.html
+│   ├── irrigation_management.html
+│   ├── farm_analytics.html
+│   ├── market_prices.html
+│   ├── government_schemes.html
+│   ├── equipment_rental.html
+│   ├── weather_forecast.html
+│   ├── soil_analysis.html
+│   ├── crop_disease_library.html
+│   └── database_viewer.html
+├── START_SERVER.bat                    # Windows startup helper
+└── README.md
 ```
-
-> **Note:** `backend/config.py`, `backend/equipment_reminder_scheduler.py`, and `START_SERVER.bat` load `.env` directly from the parent `AgriAdvisor/.env` file.
-
----
 
 ## Prerequisites
 
-- **Python 3.10+** (with `pip` and `Add Python to PATH` enabled)
-- **MySQL 8+ / MariaDB** (e.g., via [XAMPP](https://www.apachefriends.org/))
-- *(Optional)* Gmail App Password for OTP, booking receipts, and return reminders
+- Python 3.10 or newer
+- MySQL 8 or a compatible server such as MariaDB
+- `pip`
+- Optional: Gmail account with an App Password for email delivery
+- Optional: API credentials for market-price, weather, and Google sign-in features
 
----
+## Configuration
 
-## End-to-End Setup
+The backend loads environment variables from a `.env` file in the **parent directory of the repository**. For example, if the repository is cloned to `C:\projects\AgriAdvisor` or `/projects/AgriAdvisor`, create `C:\projects\.env` or `/projects/.env`.
 
-1. **Start MySQL**
-   - Open XAMPP Control Panel and start **MySQL** (and **Apache** if you want phpMyAdmin at `http://localhost/phpmyadmin`).
-   - Default connection expects `localhost:3306`, user `root`, empty password.
-   - `app_mysql.py` automatically creates the `agriadvisor` database and all 8 tables on startup.
+Create the file with values similar to:
 
-2. **Install Python dependencies**
-   ```bash
-   cd agriadvisor_v1.3.2/backend
-   pip install -r requirements.txt
-   ```
+```env
+FLASK_ENV=development
+DEBUG=True
+PORT=5000
 
-3. **Configure environment variables**
-   Copy `.env.example` to `.env` in the parent `AgriAdvisor/` folder and update your values:
-   ```env
-   FLASK_ENV=development
-   DEBUG=True
+MYSQL_HOST=localhost
+MYSQL_PORT=3306
+MYSQL_USER=root
+MYSQL_PASSWORD=
+MYSQL_DATABASE=agriadvisor
 
-   MYSQL_HOST=localhost
-   MYSQL_PORT=3306
-   MYSQL_USER=root
-   MYSQL_PASSWORD=
-   MYSQL_DATABASE=agriadvisor
+SECRET_KEY=replace-with-a-long-random-secret
+JWT_SECRET=replace-with-another-long-random-secret
+JWT_EXPIRATION_HOURS=24
 
-   SMTP_SERVER=smtp.gmail.com
-   SMTP_PORT=587
-   SMTP_EMAIL=your-email@gmail.com
-   SMTP_PASSWORD=your-gmail-app-password
+SMTP_SERVER=smtp.gmail.com
+SMTP_PORT=587
+SMTP_EMAIL=your-email@gmail.com
+SMTP_PASSWORD=your-gmail-app-password
 
-   GOOGLE_CLIENT_ID=your-google-client-id
+GOOGLE_CLIENT_ID=your-google-client-id
+DATA_GOV_API_KEY=your-data-gov-api-key
+WEATHER_API_KEY=your-openweather-api-key
+CORS_ORIGINS=http://localhost:5000
+```
 
-   SECRET_KEY=replace-with-a-random-32-plus-char-secret
-   JWT_SECRET=replace-with-a-different-random-32-plus-char-secret
-   JWT_EXPIRATION_HOURS=24
+For production, set `FLASK_ENV=production`. Production configuration requires non-empty secrets of at least 32 characters, SMTP credentials, and explicit CORS origins without `*`.
 
-   DATA_GOV_API_KEY=your-data-gov-api-key
-   CORS_ORIGINS=http://localhost:5000
-   ```
-   > **Note:** In `production` mode (`FLASK_ENV=production`), `SECRET_KEY` and `JWT_SECRET` must each be at least 32 characters, `SMTP_EMAIL` and `SMTP_PASSWORD` must be set, and wildcard `*` is disallowed in `CORS_ORIGINS`.
+## Installation and Running
 
----
+### 1. Start MySQL
 
-## How to Run the Project
+Start MySQL on port `3306`, or update `MYSQL_HOST`, `MYSQL_PORT`, and the credentials in `.env`. The application creates the configured database and tables during startup.
 
-### Method 1: Command Line (Recommended)
-1. Make sure **MySQL** is running.
-2. Start the Flask backend (which also serves the frontend):
-   ```bash
-   cd agriadvisor_v1.3.2/backend
-   python app_mysql.py
-   ```
-3. Open **http://localhost:5000** in your browser.
+### 2. Install dependencies
 
-### Method 2: Windows Batch Script (`START_SERVER.bat`)
-1. Start **MySQL** in XAMPP Control Panel.
-2. Ensure `.env` exists in the parent `AgriAdvisor/` folder.
-3. Double-click `agriadvisor_v1.3.2/START_SERVER.bat` — it verifies Python, MySQL, and `.env`, starts `app_mysql.py`, and opens **http://localhost:5000** automatically.
+From the repository root:
 
-### Optional: Equipment Return Reminder Scheduler
-Run daily (via Task Scheduler or cron) to email users whose rented equipment is due tomorrow:
 ```bash
-cd agriadvisor_v1.3.2/backend
+python -m pip install -r backend/requirements.txt
+```
+
+### 3. Configure environment variables
+
+Create `.env` in the parent directory of the repository and add the required values described above.
+
+### 4. Start the application
+
+```bash
+cd backend
+python app_mysql.py
+```
+
+Then open <http://localhost:5000>.
+
+The Flask server also serves the static frontend, so no separate frontend server is required.
+
+### Windows
+
+With MySQL running, double-click `START_SERVER.bat` or run it from Command Prompt:
+
+```bat
+START_SERVER.bat
+```
+
+The script checks the Python installation, MySQL port, parent `.env` file, database connection, Flask server, and then opens the application in the default browser.
+
+## Optional Services
+
+### Equipment return reminders
+
+Run the reminder scheduler manually or schedule it daily with Windows Task Scheduler or cron:
+
+```bash
+cd backend
 python equipment_reminder_scheduler.py
 ```
 
----
+It notifies users about equipment expected to be returned the next day.
 
-## Database Tables (`models.py`)
+### Testing configuration
 
-| Table | Purpose |
-|---|---|
-| `users` | User accounts and credentials |
-| `otps` | Email verification and password reset OTPs |
-| `crops` | User crop tracking records |
-| `irrigation_records` | Irrigation logs linked to users/crops |
-| `farm_transactions` | Income/expense records (auto-logged on equipment booking) |
-| `market_prices` | Commodity price records |
-| `login_history` | Auth audit trail |
-| `equipment_bookings` | Equipment rental bookings |
+The testing configuration uses an in-memory SQLite database instead of MySQL:
 
----
+```bash
+FLASK_ENV=testing python backend/app_mysql.py
+```
 
-## Main API Endpoints (`backend/app_mysql.py`)
+## API Overview
 
-- `GET /api/health` — Server, DB, and SMTP status
-- `POST /api/auth/check-user` — Check username/email availability
-- `POST /api/auth/send-otp` & `POST /api/auth/verify-otp` — Email OTP verification
-- `POST /api/auth/register`, `POST /api/auth/login`, `POST /api/auth/google-login` — Account auth (returns JWT)
-- `POST /api/auth/forgot-password` & `POST /api/auth/reset-password` — Password reset via OTP
-- `GET /api/user/profile` — Authenticated user profile
-- `GET/POST /api/crops`, `PUT/DELETE /api/crops/<crop_id>` — Crop CRUD
-- `GET/POST /api/irrigation` — Irrigation records
-- `POST /api/crop-recommendation` — Soil/weather crop recommendations
-- `POST /api/equipment/book` — Equipment booking + transaction + confirmation email
-- `GET /api/market-prices` — Government API or fallback market prices
-- `GET /api/government-schemes` — Agricultural schemes list
-- `GET /api/admin/stats`, `/api/admin/users`, `/api/admin/otp`, `/api/admin/login-history` — Admin & database viewer endpoints
+| Endpoint | Methods | Purpose |
+|---|---|---|
+| `/api/health` | `GET` | Health and database status |
+| `/api/auth/*` | `POST` | Registration, login, OTP, password reset, and Google login |
+| `/api/user/profile` | `GET` | Authenticated user profile |
+| `/api/crops` | `GET`, `POST` | List or create crop records |
+| `/api/crops/<crop_id>` | `PUT`, `DELETE` | Update or delete a crop |
+| `/api/irrigation` | `GET`, `POST` | List or create irrigation records |
+| `/api/transactions` | `GET`, `POST`, `DELETE` | Farm income and expense records |
+| `/api/crop-recommendation` | `POST` | Generate crop recommendations |
+| `/api/equipment/book` | `POST` | Create an equipment booking |
+| `/api/market-prices` | `GET` | Market commodity prices |
+| `/api/government-schemes` | `GET` | Government scheme information |
+| `/api/admin/stats` | `GET` | Database overview |
+| `/api/admin/users` | `GET` | User records |
+| `/api/admin/otp` | `GET` | OTP records |
+| `/api/admin/login-history` | `GET` | Login activity |
 
----
+Most account and farm operations require a JWT bearer token.
+
+## Database Models
+
+- `User`
+- `OTP`
+- `Crop`
+- `IrrigationRecord`
+- `FarmTransaction`
+- `MarketPrice`
+- `LoginHistory`
+- `EquipmentBooking`
+- `GovernmentScheme`
+
+Tables are created automatically by SQLAlchemy when `app_mysql.py` initializes the application.
 
 ## Troubleshooting
 
-- **`.env` not found / `START_SERVER.bat` exits**: Make sure `.env` exists in the parent `AgriAdvisor/` folder (copied from `.env.example`).
-- **MySQL connection failed**: Ensure MySQL is running on port `3306` and `MYSQL_*` values in `.env` match your MySQL credentials.
-- **Email / OTP not sending**: Gmail requires a 16-character **App Password** (with 2-Step Verification enabled) in `SMTP_PASSWORD`.
-- **Port 5000 already in use**: Set `PORT=5001` in your environment or stop the conflicting process.
+- **Database connection failed:** Confirm that MySQL is running and that `MYSQL_*` values in the parent `.env` file are correct.
+- **Port 5000 is unavailable:** Set `PORT` to another value, then open the matching URL.
+- **OTP or booking email is not sent:** Configure `SMTP_EMAIL` and `SMTP_PASSWORD`, and use a Gmail App Password instead of the normal account password.
+- **Environment variables are ignored:** Confirm `.env` is in the parent directory of the repository, not inside `backend/`.
+- **Google sign-in is unavailable:** Set a valid `GOOGLE_CLIENT_ID` in the environment and in the frontend configuration.
+- **Market prices use fallback data:** Configure `DATA_GOV_API_KEY` or verify network access to the external API.
+
+## Contributing
+
+1. Create a feature branch.
+2. Make focused code or documentation changes.
+3. Test the affected Flask routes and frontend pages locally.
+4. Open a pull request with setup or behavior changes clearly described.
