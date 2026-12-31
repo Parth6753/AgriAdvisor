@@ -651,8 +651,20 @@
             const originalText = btn.innerHTML;
 
             try {
+                const username = document.getElementById('registerUsername').value.trim();
                 const email = document.getElementById('registerEmail').value.trim();
+                const password = document.getElementById('registerPassword').value;
                 const otp = document.getElementById('otpInput').value.trim();
+
+                if (!username || !email || !password) {
+                    showToast('⚠️ Please fill all registration fields', 'warning');
+                    return;
+                }
+
+                if (password.length < 6) {
+                    showToast('⚠️ Password must be at least 6 characters', 'warning');
+                    return;
+                }
 
                 if (otp.length !== 6) {
                     showToast('⚠️ Enter valid 6-digit OTP', 'warning');
@@ -662,19 +674,34 @@
                 btn.disabled = true;
                 btn.innerHTML = '<i class="fas fa-circle-notch fa-spin"></i> Verifying...';
 
-                const response = await fetch(`${API_URL}/auth/verify-otp`, {
+                const verifyRes = await fetch(`${API_URL}/auth/verify-otp`, {
                     method: 'POST',
                     headers: { 'Content-Type': 'application/json' },
                     body: JSON.stringify({ email, otp })
                 });
 
-                const data = await response.json();
+                const verifyData = await verifyRes.json();
 
-                if (data.success || response.ok) {
+                if (!verifyRes.ok || !verifyData.success) {
+                    showToast(`❌ ${verifyData.message || 'Verification failed'}`, 'error');
+                    return;
+                }
+
+                btn.innerHTML = '<i class="fas fa-circle-notch fa-spin"></i> Creating account...';
+
+                const regRes = await fetch(`${API_URL}/auth/register`, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ username, email, password })
+                });
+
+                const regData = await regRes.json();
+
+                if (regRes.ok && regData.success) {
                     showToast('🎉 Account created successfully!', 'success');
                     setTimeout(() => showLoginForm(), 1500);
                 } else {
-                    showToast(`❌ ${data.message || 'Verification failed'}`, 'error');
+                    showToast(`❌ ${regData.message || 'Registration failed'}`, 'error');
                 }
             } catch (error) {
                 console.error('Register Error:', error);

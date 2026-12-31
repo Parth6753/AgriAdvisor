@@ -2,7 +2,6 @@
 Equipment Return Reminder Scheduler
 Run this script daily to send return reminders to users
 """
-import json
 import os
 import smtplib
 import ssl
@@ -10,26 +9,31 @@ from datetime import datetime, timedelta
 from email.mime.text import MIMEText
 from email.mime.multipart import MIMEMultipart
 from dotenv import load_dotenv
+from flask import Flask
 
-load_dotenv()
+from config import config
+from database import db
+from models import EquipmentBooking
 
-# Configuration
-SMTP_SERVER = "smtp.gmail.com"
-SMTP_PORT = 587
-SMTP_EMAIL = os.getenv('SMTP_EMAIL', 'agriadvisor3@gmail.com')
-SMTP_PASSWORD = os.getenv('SMTP_PASSWORD', 'your-app-password-here')
+BASE_DIR = os.path.dirname(os.path.abspath(__file__))
+ROOT_ENV_PATH = os.path.abspath(os.path.join(BASE_DIR, "..", "..", ".env"))
+load_dotenv(ROOT_ENV_PATH)
 
-def load_json(filename):
-    """Load data from JSON file"""
-    if os.path.exists(filename):
-        with open(filename, 'r') as f:
-            return json.load(f)
-    return {}
+SMTP_SERVER = os.getenv("SMTP_SERVER", "smtp.gmail.com")
+SMTP_PORT = int(os.getenv("SMTP_PORT", "587"))
+SMTP_EMAIL = os.getenv("SMTP_EMAIL", "agriadvisor55@gmail.com")
+SMTP_PASSWORD = os.getenv("SMTP_PASSWORD", "")
 
-def save_json(filename, data):
-    """Save data to JSON file"""
-    with open(filename, 'w') as f:
-        json.dump(data, f, indent=2)
+
+def create_scheduler_app():
+    """Create minimal Flask app for database queries."""
+    env = os.getenv("FLASK_ENV", "development").lower()
+    if env not in config:
+        env = "development"
+    app = Flask(__name__)
+    app.config.from_object(config[env])
+    db.init_app(app)
+    return app
 
 def send_return_reminder(email, equipment_name, return_date, phone):
     """Send equipment return reminder email"""
@@ -116,23 +120,33 @@ def check_and_send_reminders():
     print("\n" + "="*60)
     print("🔍 Checking for equipment returns due tomorrow...")
     print("="*60)
-    
-    tomorrow = (datetime.now() + timedelta(days=1)).strftime('%Y-%m-%d')
+
+    tomorrow_date = (datetime.now() + timedelta(days=1)).date()
+    tomorrow = tomorrow_date.strftime('%Y-%m-%d')
     reminders_sent = 0
-    
-    # Get all user booking files
-    # In a real application, you would query a database
-    # For this implementation, we'll check localStorage files
-    
-    # Example: Check if there are any booking files
-    # You would need to implement a way to store bookings in a file or database
-    
+
+    app = create_scheduler_app()
+    with app.app_context():
+        due_bookings = EquipmentBooking.query.filter_by(
+            return_date=tomorrow_date,
+            status='active'
+        ).all()
+
+        for booking in due_bookings:
+            if send_return_reminder(
+                booking.email,
+                booking.equipment_name,
+                tomorrow,
+                booking.phone
+            ):
+                reminders_sent += 1
+
     print(f"\n📅 Checking for returns due on: {tomorrow}")
     print(f"📧 Reminders sent: {reminders_sent}")
     print("\n" + "="*60)
     print("✅ Reminder check completed!")
     print("="*60 + "\n")
-    
+
     return reminders_sent
 
 if __name__ == "__main__":
@@ -142,7 +156,7 @@ if __name__ == "__main__":
     # Check SMTP configuration
     if not SMTP_PASSWORD or SMTP_PASSWORD == 'your-app-password-here':
         print("⚠️  WARNING: SMTP not configured!")
-        print("   Please set SMTP_PASSWORD in backend/.env file")
+        print("   Please set SMTP_PASSWORD in the root .env file")
         print("   Reminders will not be sent until configured.")
     else:
         print("✅ SMTP configured")

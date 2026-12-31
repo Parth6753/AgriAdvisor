@@ -1,4 +1,5 @@
 @echo off
+chcp 65001 >nul
 title AgriAdvisor - Backend Server
 color 0A
 
@@ -22,9 +23,9 @@ python --version >nul 2>&1
 if errorlevel 1 (
     echo ❌ ERROR: Python is not installed or not in PATH
     echo.
-    echo Please install Python first:
-    echo   1. Run INSTALL_DEPENDENCIES.bat, or
-    echo   2. Download from https://www.python.org/
+    echo Please install Python 3.10+ from https://www.python.org/
+    echo Make sure to check "Add Python to PATH", then run:
+    echo   pip install -r backend\requirements.txt
     echo.
     pause
     exit /b 1
@@ -46,11 +47,11 @@ if not exist "backend" (
 
 echo ✅ Backend directory found
 
-REM Check if .env file exists
-if not exist "backend\.env" (
-    echo ❌ ERROR: .env file not found
+REM Check if .env file exists in parent root folder
+if not exist "..\.env" (
+    echo ❌ ERROR: ..\.env file not found
     echo.
-    echo Please run SETUP_XAMPP_MYSQL.bat first to configure the database
+    echo Please create .env from .env.example in the parent AgriAdvisor folder
     echo.
     pause
     exit /b 1
@@ -69,11 +70,10 @@ netstat -an | find "3306" >nul
 if errorlevel 1 (
     echo ❌ ERROR: MySQL is not running on port 3306
     echo.
-    echo Please start XAMPP services:
+    echo Please start XAMPP / MySQL services:
     echo   1. Open XAMPP Control Panel
     echo   2. Start Apache
     echo   3. Start MySQL
-    echo   4. Or run SETUP_XAMPP_MYSQL.bat
     echo.
     pause
     exit /b 1
@@ -97,19 +97,16 @@ echo   [3/4] Testing Database Connection
 echo ============================================
 echo.
 
-REM Test database connection
+REM Test MySQL connection using parent .env configuration (creates DB if needed)
 cd backend
-python -c "import pymysql; pymysql.connect(host='localhost', user='root', password='', database='agriadvisor'); print('✅ Database connection successful')" 2>nul
+python -c "from config import Config; import pymysql; conn = pymysql.connect(host=Config.MYSQL_HOST, port=Config.MYSQL_PORT, user=Config.MYSQL_USER, password=Config.MYSQL_PASSWORD); cur = conn.cursor(); cur.execute(f'CREATE DATABASE IF NOT EXISTS `{Config.MYSQL_DATABASE}` CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci'); conn.close(); print(f'✅ MySQL connected and database \"{Config.MYSQL_DATABASE}\" is ready')"
 if errorlevel 1 (
-    echo ❌ ERROR: Cannot connect to database
+    echo ❌ ERROR: Cannot connect to MySQL
     echo.
     echo Please check:
-    echo   1. MySQL is running in XAMPP
-    echo   2. Database 'agriadvisor' exists
-    echo   3. .env file has correct settings
-    echo.
-    echo You can create the database using phpMyAdmin:
-    echo   http://localhost/phpmyadmin
+    echo   1. MySQL is running
+    echo   2. Required packages are installed ^(pip install -r backend\requirements.txt^)
+    echo   3. ..\.env has correct MYSQL_HOST, MYSQL_PORT, MYSQL_USER, MYSQL_PASSWORD
     echo.
     pause
     exit /b 1
@@ -144,7 +141,7 @@ timeout /t 5 /nobreak >nul
 
 REM Test if server is responding
 echo Testing server response...
-curl -s http://localhost:5000 >nul 2>&1
+curl -s http://localhost:5000/api/health >nul 2>&1
 if errorlevel 1 (
     echo ⚠️ WARNING: Server may not have started properly
     echo Check for error messages above

@@ -5,6 +5,8 @@ Flask-SQLAlchemy==3.1.1
 
 # Database (SQLite is built into Python, no extra driver needed!)
 SQLAlchemy==2.0.23
+PyMySQL==1.1.0
+cryptography==41.0.7
 
 # Authentication
 PyJWT==2.8.0

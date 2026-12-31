@@ -1,22 +1,93 @@
 """
 Helper functions for crop recommendation
 """
-import random
+import requests
 
-def get_weather_data(location):
-    """Get weather data for location (simulated)"""
-    conditions = ['Clear', 'Sunny', 'Partly Cloudy', 'Cloudy', 'Rainy']
-    
+WMO_CODE_MAP = {
+    0: 'Clear',
+    1: 'Clear',
+    2: 'Partly Cloudy',
+    3: 'Cloudy',
+    45: 'Cloudy',
+    48: 'Cloudy',
+    51: 'Rainy',
+    53: 'Rainy',
+    55: 'Rainy',
+    61: 'Rainy',
+    63: 'Rainy',
+    65: 'Rainy',
+    80: 'Rainy',
+    81: 'Rainy',
+    82: 'Rainy',
+    95: 'Rainy',
+}
+
+
+def get_weather_data(location, coordinates=None):
+    """Get real-time weather data for location via Open-Meteo (no API key required)."""
+    lat = None
+    lon = None
+    resolved_location = location or 'India'
+
+    if isinstance(coordinates, dict):
+        lat = coordinates.get('lat') or coordinates.get('latitude')
+        lon = coordinates.get('lon') or coordinates.get('longitude')
+
+    try:
+        if (lat is None or lon is None) and location:
+            geo_res = requests.get(
+                'https://geocoding-api.open-meteo.com/v1/search',
+                params={'name': location, 'count': 1, 'language': 'en', 'format': 'json'},
+                timeout=8,
+            )
+            if geo_res.status_code == 200:
+                results = geo_res.json().get('results') or []
+                if results:
+                    lat = results[0].get('latitude')
+                    lon = results[0].get('longitude')
+                    resolved_location = results[0].get('name') or resolved_location
+
+        if lat is not None and lon is not None:
+            weather_res = requests.get(
+                'https://api.open-meteo.com/v1/forecast',
+                params={
+                    'latitude': lat,
+                    'longitude': lon,
+                    'current': 'temperature_2m,relative_humidity_2m,precipitation,weather_code,wind_speed_10m',
+                    'timezone': 'auto',
+                },
+                timeout=8,
+            )
+            if weather_res.status_code == 200:
+                current = weather_res.json().get('current') or {}
+                code = int(current.get('weather_code', 0) or 0)
+                return {
+                    'location': resolved_location,
+                    'temperature': round(float(current.get('temperature_2m', 28))),
+                    'humidity': round(float(current.get('relative_humidity_2m', 65))),
+                    'rainfall': round(float(current.get('precipitation', 0)), 1),
+                    'wind_speed': round(float(current.get('wind_speed_10m', 0)), 1),
+                    'condition': WMO_CODE_MAP.get(code, 'Clear'),
+                    'is_real_time': True,
+                    'source': 'Open-Meteo',
+                }
+    except Exception as e:
+        print(f"Real-time weather lookup failed: {e}")
+
     return {
-        'location': location,
-        'temperature': random.randint(20, 35),
-        'humidity': random.randint(40, 80),
-        'rainfall': random.randint(0, 100),
-        'condition': random.choice(conditions)
+        'location': resolved_location,
+        'temperature': 28,
+        'humidity': 65,
+        'rainfall': 0,
+        'condition': 'Clear',
+        'is_real_time': False,
+        'source': 'Fallback',
     }
 
-def get_crop_recommendations(soil_type, soil_ph, season, water_availability, budget, weather, farm_size):
-    """Generate crop recommendations based on conditions"""
+
+def get_crop_recommendations(soil_type, soil_ph, season, water_availability, budget, weather, farm_size, live_prices=None):
+    """Generate crop recommendations based on conditions and optional live market prices."""
+    live_prices = live_prices or {}
     
     # Comprehensive crop database
     crops_database = {
@@ -163,6 +234,7 @@ def get_crop_recommendations(soil_type, soil_ph, season, water_availability, bud
             reasons.append("favorable_temperature")
         
         if suitability >= 50:
+            live_price = live_prices.get(crop['name'].lower())
             recommendations.append({
                 'name': crop['name'],
                 'icon': crop['icon'],
@@ -170,7 +242,8 @@ def get_crop_recommendations(soil_type, soil_ph, season, water_availability, bud
                 'suitability': min(suitability, 100),
                 'growing_period': crop['growing_period'],
                 'yield': crop['yield'],
-                'market_price': crop['market_price'],
+                'market_price': live_price if live_price is not None else crop['market_price'],
+                'price_is_real_time': live_price is not None,
                 'investment': crop['investment'] * farm_size,
                 'profit_margin': crop['profit_margin'],
                 'reasons': reasons[:4]

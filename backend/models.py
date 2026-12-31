@@ -2,9 +2,19 @@
 Database models for AgriAdvisor
 """
 from datetime import datetime
+from typing import TYPE_CHECKING, Any
 from database import db
 
-class User(db.Model):
+
+class BaseModel(db.Model):
+    """Abstract base model providing static type hints for SQLAlchemy kwargs."""
+    __abstract__ = True
+
+    if TYPE_CHECKING:
+        def __init__(self, **kwargs: Any) -> None: ...
+
+
+class User(BaseModel):
     """User model"""
     __tablename__ = 'users'
     
@@ -39,7 +49,7 @@ class User(db.Model):
             'last_login': self.last_login.isoformat() if self.last_login else None
         }
 
-class OTP(db.Model):
+class OTP(BaseModel):
     """OTP model for email/mobile verification"""
     __tablename__ = 'otps'
     
@@ -60,7 +70,7 @@ class OTP(db.Model):
         """Check if OTP is valid"""
         return not self.is_used and not self.is_expired()
 
-class Crop(db.Model):
+class Crop(BaseModel):
     """Crop model"""
     __tablename__ = 'crops'
     
@@ -101,7 +111,7 @@ class Crop(db.Model):
             'updated_at': self.updated_at.isoformat() if self.updated_at else None
         }
 
-class IrrigationRecord(db.Model):
+class IrrigationRecord(BaseModel):
     """Irrigation record model"""
     __tablename__ = 'irrigation_records'
     
@@ -131,7 +141,7 @@ class IrrigationRecord(db.Model):
             'created_at': self.created_at.isoformat() if self.created_at else None
         }
 
-class FarmTransaction(db.Model):
+class FarmTransaction(BaseModel):
     """Farm transaction model for analytics"""
     __tablename__ = 'farm_transactions'
     
@@ -161,7 +171,7 @@ class FarmTransaction(db.Model):
             'created_at': self.created_at.isoformat() if self.created_at else None
         }
 
-class MarketPrice(db.Model):
+class MarketPrice(BaseModel):
     """Market price model"""
     __tablename__ = 'market_prices'
     
@@ -191,7 +201,7 @@ class MarketPrice(db.Model):
             'created_at': self.created_at.isoformat() if self.created_at else None
         }
 
-class LoginHistory(db.Model):
+class LoginHistory(BaseModel):
     """Login history model for analytics"""
     __tablename__ = 'login_history'
     
@@ -218,7 +228,7 @@ class LoginHistory(db.Model):
             'created_at': self.created_at.isoformat() if self.created_at else None
         }
 
-class EquipmentBooking(db.Model):
+class EquipmentBooking(BaseModel):
     """Equipment booking model"""
     __tablename__ = 'equipment_bookings'
     
@@ -250,4 +260,39 @@ class EquipmentBooking(db.Model):
             'email': self.email,
             'status': self.status,
             'created_at': self.created_at.isoformat() if self.created_at else None
+        }
+
+
+class GovernmentScheme(BaseModel):
+    """Government scheme model for active farmer schemes"""
+    __tablename__ = 'government_schemes'
+
+    scheme_id = db.Column(db.Integer, primary_key=True, autoincrement=True)
+    scheme_name = db.Column(db.String(200), nullable=False)
+    scheme_type = db.Column(db.String(50), nullable=False)  # subsidy, loan, insurance, training, equipment
+    description = db.Column(db.Text)
+    eligibility = db.Column(db.Text)
+    benefits = db.Column(db.Text)
+    application_process = db.Column(db.Text)
+    state = db.Column(db.String(50))
+    is_active = db.Column(db.Boolean, default=True)
+    start_date = db.Column(db.Date)
+    end_date = db.Column(db.Date)
+    created_at = db.Column(db.DateTime, default=datetime.utcnow)
+
+    def to_dict(self):
+        """Convert to API response dictionary"""
+        return {
+            'id': self.scheme_id,
+            'name': self.scheme_name,
+            'category': self.scheme_type,
+            'ministry': 'Ministry of Agriculture',
+            'launched': self.start_date.strftime('%Y') if self.start_date else 'N/A',
+            'benefits': self.benefits or self.description or '',
+            'eligibility': self.eligibility or 'All farmers',
+            'website': self.application_process or 'https://www.myscheme.gov.in/',
+            'helpline': '1800-180-1551',
+            'status': 'Active' if self.is_active else 'Inactive',
+            'budget': 'Government Funded',
+            'beneficiaries': self.state or 'All India',
         }

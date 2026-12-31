@@ -5,6 +5,7 @@ Complete backend with MySQL database integration
 import os
 import ssl
 import random
+import secrets
 import string
 import smtplib
 import bcrypt
@@ -16,21 +17,37 @@ from email.mime.multipart import MIMEMultipart
 from flask import Flask, request, jsonify, send_from_directory
 from flask_cors import CORS
 from email_validator import validate_email, EmailNotValidError
+from sqlalchemy import text
 
 # Import database and models
 from database import db, init_db, test_connection
-from models import User, OTP, Crop, IrrigationRecord, FarmTransaction, MarketPrice, LoginHistory, EquipmentBooking
+from models import User, OTP, Crop, IrrigationRecord, FarmTransaction, MarketPrice, LoginHistory, EquipmentBooking, GovernmentScheme
 from config import config
 
 # Initialize Flask app
-app = Flask(__name__, static_folder='../frontend', static_url_path='')
+STATIC_FOLDER = os.path.abspath(os.path.join(os.path.dirname(__file__), '..', 'frontend'))
+app = Flask(__name__, static_folder=STATIC_FOLDER, static_url_path='')
 
 # Load configuration
-env = os.getenv('FLASK_ENV', 'development')
+env = os.getenv('FLASK_ENV', 'development').lower()
+
+if env not in config:
+    raise ValueError(f"Invalid FLASK_ENV: {env}")
+
 app.config.from_object(config[env])
 
+if env == "production":
+    config[env].validate()
+
 # Initialize CORS
-CORS(app, resources={r"/api/*": {"origins": app.config['CORS_ORIGINS']}})
+CORS(
+    app,
+    resources={
+        r"/api/*": {
+            "origins": app.config["CORS_ORIGINS"]
+        }
+    }
+)
 
 # Initialize database
 init_db(app)
@@ -45,6 +62,49 @@ OTP_EXPIRATION_MINUTES = app.config['OTP_EXPIRATION_MINUTES']
 OTP_MAX_ATTEMPTS = app.config['OTP_MAX_ATTEMPTS']
 
 # Helper Functions
+
+def get_json_body():
+    """Safely parse JSON request body as a dictionary."""
+    data = request.get_json(silent=True)
+    if not isinstance(data, dict):
+        return None, (jsonify({'success': False, 'message': 'Invalid or missing JSON body'}), 400)
+    return data, None
+
+
+def get_authenticated_user_id():
+    """Extract and verify user_id from Bearer JWT token."""
+    auth_header = request.headers.get('Authorization', '')
+    if not auth_header.startswith('Bearer '):
+        return None, (jsonify({'success': False, 'message': 'No token provided'}), 401)
+
+    parts = auth_header.split(' ', 1)
+    token = parts[1].strip() if len(parts) > 1 else ''
+    if not token:
+        return None, (jsonify({'success': False, 'message': 'No token provided'}), 401)
+
+    try:
+        payload = jwt.decode(token, JWT_SECRET, algorithms=['HS256'])
+    except jwt.ExpiredSignatureError:
+        return None, (jsonify({'success': False, 'message': 'Token has expired'}), 401)
+    except jwt.InvalidTokenError:
+        return None, (jsonify({'success': False, 'message': 'Invalid token'}), 401)
+
+    user_id = payload.get('user_id')
+    if user_id is None:
+        return None, (jsonify({'success': False, 'message': 'Invalid token payload'}), 401)
+
+    return user_id, None
+
+
+def parse_iso_date(value):
+    """Parse an ISO date or datetime string into a date object."""
+    if not isinstance(value, str) or not value.strip():
+        raise ValueError('Date must be a non-empty ISO date string')
+    normalized = value.strip()
+    if normalized.endswith('Z'):
+        normalized = normalized[:-1] + '+00:00'
+    return datetime.fromisoformat(normalized).date()
+
 
 def log_login_activity(email, username, action, success=True, user_id=None):
     """Log user login activity"""
@@ -142,7 +202,7 @@ If you didn't request this code, please ignore this email.
                 print("❌ SMTP Error: Email or Password not configured")
                 return False, "SMTP not configured"
             
-            if not recipient_email or "@" not in recipient_email:
+            if not isinstance(recipient_email, str) or "@" not in recipient_email:
                 print(f"❌ SMTP Error: Invalid recipient email: {recipient_email}")
                 return False, f"Invalid recipient email: {recipient_email}"
             
@@ -302,9 +362,10 @@ def health_check():
     """Health check endpoint"""
     try:
         # Test database connection
-        db.session.execute(db.text('SELECT 1'))
+        db.session.execute(text('SELECT 1'))
         db_status = 'connected'
-    except:
+    except Exception:
+        db.session.rollback()
         db_status = 'disconnected'
     
     return jsonify({
@@ -318,15 +379,15 @@ def health_check():
 # Serve frontend files
 @app.route('/')
 def index():
-    return send_from_directory(app.static_folder, 'splash.html')
+    return send_from_directory(STATIC_FOLDER, 'splash.html')
 
 @app.route('/index.html')
 def login_page():
-    return send_from_directory(app.static_folder, 'index.html')
+    return send_from_directory(STATIC_FOLDER, 'index.html')
 
 @app.route('/<path:path>')
 def serve_static(path):
-    return send_from_directory(app.static_folder, path)
+    return send_from_directory(STATIC_FOLDER, path)
 
 # Authentication Endpoints
 
@@ -334,9 +395,11 @@ def serve_static(path):
 def check_user():
     """Check if username or email already exists"""
     try:
-        data = request.get_json()
-        username = data.get('username', '').strip()
-        email = data.get('email', '').strip().lower()
+        data, err = get_json_body()
+        if err:
+            return err
+        username = str(data.get('username') or '').strip()
+        email = str(data.get('email') or '').strip().lower()
         
         if not username and not email:
             return jsonify({'success': False, 'message': 'Username or email is required'}), 400
@@ -360,8 +423,10 @@ def check_user():
 def send_otp():
     """Send OTP to email"""
     try:
-        data = request.get_json()
-        email = data.get('email', '').strip().lower()
+        data, err = get_json_body()
+        if err:
+            return err
+        email = str(data.get('email') or '').strip().lower()
         
         if not email:
             return jsonify({'success': False, 'message': 'Email is required'}), 400
@@ -373,8 +438,8 @@ def send_otp():
         otp_code = AuthService.generate_otp()
         expires_at = datetime.utcnow() + timedelta(minutes=OTP_EXPIRATION_MINUTES)
         
-        # Delete old OTPs for this email
-        OTP.query.filter_by(identifier=email).delete()
+        # Delete old verification OTPs for this email
+        OTP.query.filter_by(identifier=email, purpose='verification').delete()
         
         # Store new OTP
         otp = OTP(
@@ -406,15 +471,21 @@ def send_otp():
 def verify_otp():
     """Verify OTP code"""
     try:
-        data = request.get_json()
-        email = data.get('email', '').strip().lower()
-        otp_code = data.get('otp', '').strip()
+        data, err = get_json_body()
+        if err:
+            return err
+        email = str(data.get('email') or '').strip().lower()
+        otp_code = str(data.get('otp') or '').strip()
         
         if not email or not otp_code:
             return jsonify({'success': False, 'message': 'Email and OTP are required'}), 400
         
         # Get OTP
-        otp = OTP.query.filter_by(identifier=email, is_used=False).order_by(OTP.created_at.desc()).first()
+        otp = OTP.query.filter_by(
+            identifier=email,
+            purpose='verification',
+            is_used=False
+        ).order_by(OTP.created_at.desc()).first()
         
         if not otp:
             return jsonify({'success': False, 'message': 'No OTP found for this email'}), 400
@@ -456,19 +527,24 @@ def verify_otp():
 def register():
     """Register new user"""
     try:
-        data = request.get_json()
-        username = data.get('username', '').strip()
-        email = data.get('email', '').strip().lower()
-        password = data.get('password', '')
-        phone = data.get('phone', '').strip()
+        data, err = get_json_body()
+        if err:
+            return err
+        username = str(data.get('username') or '').strip()
+        email = str(data.get('email') or '').strip().lower()
+        password = data.get('password') or ''
+        phone = str(data.get('phone') or '').strip()
         
         if not username or not email or not password:
             return jsonify({'success': False, 'message': 'All fields are required'}), 400
         
+        if not isinstance(password, str):
+            return jsonify({'success': False, 'message': 'Invalid password'}), 400
+        
         # Validate email
         try:
             valid = validate_email(email)
-            email = valid.email
+            email = valid.normalized
         except EmailNotValidError as e:
             return jsonify({'success': False, 'message': f'Invalid email: {str(e)}'}), 400
         
@@ -516,11 +592,13 @@ def register():
 def login():
     """User login"""
     try:
-        data = request.get_json()
-        username = data.get('username', '').strip()
-        password = data.get('password', '')
+        data, err = get_json_body()
+        if err:
+            return err
+        username = str(data.get('username') or '').strip()
+        password = data.get('password') or ''
         
-        if not username or not password:
+        if not username or not password or not isinstance(password, str):
             return jsonify({'success': False, 'message': 'Username and password required'}), 400
         
         # Find user
@@ -561,9 +639,11 @@ def login():
 def google_login():
     """Google OAuth login"""
     try:
-        data = request.get_json()
-        email = data.get('email')
-        name = data.get('name', '')
+        data, err = get_json_body()
+        if err:
+            return err
+        email = str(data.get('email') or '').strip().lower()
+        name = str(data.get('name') or '').strip()
         google_id = data.get('google_id')
         
         if not email or not google_id:
@@ -591,7 +671,6 @@ def google_login():
                 counter += 1
             
             # Create user with random password (they'll use Google to login)
-            import secrets
             random_password = secrets.token_urlsafe(32)
             
             user = User(
@@ -630,8 +709,10 @@ def google_login():
 def forgot_password():
     """Send OTP for password reset"""
     try:
-        data = request.get_json()
-        email = data.get('email', '').strip().lower()
+        data, err = get_json_body()
+        if err:
+            return err
+        email = str(data.get('email') or '').strip().lower()
         
         if not email:
             return jsonify({'success': False, 'message': 'Email is required'}), 400
@@ -678,13 +759,18 @@ def forgot_password():
 def reset_password():
     """Reset password after OTP verification"""
     try:
-        data = request.get_json()
-        email = data.get('email', '').strip().lower()
-        otp_code = data.get('otp', '').strip()
-        new_password = data.get('new_password', '')
+        data, err = get_json_body()
+        if err:
+            return err
+        email = str(data.get('email') or '').strip().lower()
+        otp_code = str(data.get('otp') or '').strip()
+        new_password = data.get('new_password') or ''
         
         if not email or not otp_code or not new_password:
             return jsonify({'success': False, 'message': 'All fields are required'}), 400
+        
+        if not isinstance(new_password, str) or len(new_password) < 6:
+            return jsonify({'success': False, 'message': 'Password must be at least 6 characters'}), 400
         
         # Verify OTP
         otp = OTP.query.filter_by(
@@ -693,13 +779,26 @@ def reset_password():
             is_used=False
         ).order_by(OTP.created_at.desc()).first()
         
-        if not otp or otp.is_expired():
+        if not otp:
             return jsonify({'success': False, 'message': 'Invalid or expired OTP'}), 400
+        
+        if otp.is_expired():
+            db.session.delete(otp)
+            db.session.commit()
+            return jsonify({'success': False, 'message': 'OTP has expired'}), 400
+        
+        if otp.attempts >= OTP_MAX_ATTEMPTS:
+            db.session.delete(otp)
+            db.session.commit()
+            return jsonify({'success': False, 'message': 'Too many attempts'}), 400
         
         if otp.otp_code != otp_code:
             otp.attempts += 1
             db.session.commit()
-            return jsonify({'success': False, 'message': 'Invalid OTP'}), 400
+            return jsonify({
+                'success': False,
+                'message': f'Invalid OTP. {OTP_MAX_ATTEMPTS - otp.attempts} attempts remaining'
+            }), 400
         
         # Update password
         user = User.query.filter_by(email=email).first()
@@ -722,50 +821,108 @@ def reset_password():
         return jsonify({'success': False, 'message': f'Error: {str(e)}'}), 500
 
 # Market Prices API
+def fetch_live_market_prices(state='', commodity='', limit=1000):
+    """Fetch live commodity prices from data.gov.in when DATA_GOV_API_KEY is configured."""
+    api_key = app.config.get('DATA_GOV_API_KEY', '')
+    if not api_key:
+        return []
+
+    api_url = "https://api.data.gov.in/resource/9ef84268-d588-465a-a308-a864a43d0070"
+    params = {
+        'api-key': api_key,
+        'format': 'json',
+        'limit': limit,
+        'offset': 0
+    }
+    if state:
+        params['filters[state]'] = state
+    if commodity:
+        params['filters[commodity]'] = commodity
+
+    response = requests.get(api_url, params=params, timeout=10)
+    if response.status_code == 200:
+        return response.json().get('records', [])
+    return []
+
+
 @app.route('/api/market-prices', methods=['GET'])
 def get_market_prices():
-    """Get real-time market prices from government APIs"""
+    """Get real-time market prices from government APIs, MySQL cache, or fallback"""
     try:
-        state = request.args.get('state', '')
-        commodity = request.args.get('commodity', '')
-        
-        # Try to fetch from government API
+        state = request.args.get('state', '').strip()
+        commodity = request.args.get('commodity', '').strip()
+
+        # 1. Try live government API (data.gov.in)
         try:
-            api_key = app.config['DATA_GOV_API_KEY']
-            api_url = "https://api.data.gov.in/resource/9ef84268-d588-465a-a308-a864a43d0070"
-            
-            params = {
-                'api-key': api_key,
-                'format': 'json',
-                'limit': 1000,
-                'offset': 0
-            }
-            
-            if state:
-                params['filters[state]'] = state
-            if commodity:
-                params['filters[commodity]'] = commodity
-            
-            response = requests.get(api_url, params=params, timeout=10)
-            
-            if response.status_code == 200:
-                data = response.json()
-                records = data.get('records', [])
-                
-                if records:
-                    return jsonify({
-                        'success': True,
-                        'data': records,
-                        'count': len(records),
-                        'source': 'data.gov.in (Government of India)',
-                        'is_real_time': True
-                    })
+            records = fetch_live_market_prices(state=state, commodity=commodity)
+            if records:
+                # Cache latest records in MySQL for offline/fallback resilience
+                try:
+                    today = datetime.utcnow().date()
+                    for rec in records[:50]:
+                        comm = str(rec.get('commodity') or '').strip()
+                        st = str(rec.get('state') or 'India').strip()
+                        raw_price = rec.get('modal_price') or rec.get('max_price') or rec.get('min_price')
+                        if comm and raw_price:
+                            try:
+                                price_val = float(raw_price)
+                            except (TypeError, ValueError):
+                                continue
+                            db.session.add(MarketPrice(
+                                commodity=comm,
+                                category=rec.get('variety'),
+                                state=st,
+                                market=rec.get('market'),
+                                price=price_val,
+                                unit='Quintal',
+                                price_date=today,
+                                source='data.gov.in'
+                            ))
+                    db.session.commit()
+                except Exception as cache_err:
+                    db.session.rollback()
+                    print(f"Market price cache warning: {cache_err}")
+
+                return jsonify({
+                    'success': True,
+                    'data': records,
+                    'count': len(records),
+                    'source': 'data.gov.in (Government of India)',
+                    'is_real_time': True
+                })
         except Exception as e:
             print(f"API Error: {e}")
-        
-        # Fallback to sample data
+
+        # 2. Fallback to MySQL cached market_prices table
+        query = MarketPrice.query
+        if state:
+            query = query.filter(MarketPrice.state.ilike(state))
+        if commodity:
+            query = query.filter(MarketPrice.commodity.ilike(f"%{commodity}%"))
+        db_records = query.order_by(MarketPrice.price_date.desc()).limit(200).all()
+        if db_records:
+            formatted = [
+                {
+                    'commodity': r.commodity,
+                    'state': r.state,
+                    'market': r.market or '',
+                    'modal_price': str(int(float(r.price))),
+                    'unit': r.unit,
+                    'price_date': r.price_date.isoformat() if r.price_date else None
+                }
+                for r in db_records
+            ]
+            return jsonify({
+                'success': True,
+                'data': formatted,
+                'count': len(formatted),
+                'source': 'MySQL Database',
+                'is_real_time': False
+            })
+
+        # 3. Final fallback to sample data
         sample_data = get_sample_market_data(state, commodity)
-        
+
         return jsonify({
             'success': True,
             'data': sample_data,
@@ -797,7 +954,61 @@ def get_sample_market_data(state='', commodity=''):
 # Government Schemes API
 @app.route('/api/government-schemes', methods=['GET'])
 def get_government_schemes():
-    """Get government schemes for farmers"""
+    """Get active government schemes from live data.gov.in resource (if configured), MySQL, or curated fallback"""
+    api_key = app.config.get('DATA_GOV_API_KEY', '')
+    schemes_resource_id = os.getenv('DATA_GOV_SCHEMES_RESOURCE_ID', '').strip()
+
+    if api_key and schemes_resource_id:
+        try:
+            res = requests.get(
+                f"https://api.data.gov.in/resource/{schemes_resource_id}",
+                params={'api-key': api_key, 'format': 'json', 'limit': 100},
+                timeout=10
+            )
+            if res.status_code == 200:
+                records = res.json().get('records', [])
+                if records:
+                    live_schemes = [
+                        {
+                            'id': idx + 1,
+                            'name': r.get('scheme_name') or r.get('name') or 'Government Scheme',
+                            'category': str(r.get('category') or r.get('scheme_type') or 'subsidy').lower(),
+                            'ministry': r.get('ministry') or 'Ministry of Agriculture',
+                            'launched': str(r.get('launched') or 'Active'),
+                            'benefits': r.get('benefits') or r.get('description') or '',
+                            'eligibility': r.get('eligibility') or 'All farmers',
+                            'website': r.get('website') or 'https://www.myscheme.gov.in/',
+                            'helpline': r.get('helpline') or '1800-180-1551',
+                            'status': r.get('status') or 'Active',
+                            'budget': r.get('budget') or 'Government Funded',
+                            'beneficiaries': r.get('beneficiaries') or 'All India',
+                        }
+                        for idx, r in enumerate(records)
+                    ]
+                    return jsonify({
+                        'success': True,
+                        'schemes': live_schemes,
+                        'total': len(live_schemes),
+                        'source': 'data.gov.in',
+                        'is_real_time': True
+                    })
+        except Exception as e:
+            print(f"Government schemes API warning: {e}")
+
+    try:
+        db_schemes = GovernmentScheme.query.filter_by(is_active=True).all()
+        if db_schemes:
+            schemes_list = [s.to_dict() for s in db_schemes]
+            return jsonify({
+                'success': True,
+                'schemes': schemes_list,
+                'total': len(schemes_list),
+                'source': 'MySQL Database',
+                'is_real_time': False
+            })
+    except Exception as e:
+        print(f"Government schemes DB warning: {e}")
+
     schemes = [
         {
             "id": 1,
@@ -944,49 +1155,92 @@ def get_government_schemes():
     return jsonify({
         'success': True,
         'schemes': schemes,
-        'total': len(schemes)
+        'total': len(schemes),
+        'source': 'Curated Active List',
+        'is_real_time': False
     })
 
 # Crop Recommendation API
 @app.route('/api/crop-recommendation', methods=['POST'])
 def crop_recommendation():
-    """Get crop recommendations based on soil and weather"""
+    """Get crop recommendations based on soil, real-time weather, and live market prices"""
     try:
-        # Get authorization
-        auth_header = request.headers.get('Authorization', '')
-        if not auth_header.startswith('Bearer '):
-            return jsonify({'success': False, 'message': 'No token provided'}), 401
-        
-        data = request.get_json()
-        location = data.get('location', '')
-        soil_type = data.get('soil_type', '')
-        soil_ph = data.get('soil_ph')
-        farm_size = data.get('farm_size', 1)
-        season = data.get('season', '')
-        water_availability = data.get('water_availability', '')
-        budget = data.get('budget', '')
-        
+        _, auth_error = get_authenticated_user_id()
+        if auth_error:
+            return auth_error
+
+        data, err = get_json_body()
+        if err:
+            return err
+
+        location = str(data.get('location') or '').strip()
+        soil_type = str(data.get('soil_type') or '').strip().lower()
+        raw_soil_ph = data.get('soil_ph')
+        soil_ph = None
+        if raw_soil_ph not in (None, ''):
+            try:
+                soil_ph = float(raw_soil_ph)
+            except (TypeError, ValueError):
+                return jsonify({'success': False, 'message': 'Invalid soil_ph value'}), 400
+
+        raw_farm_size = data.get('farm_size', 1)
+        try:
+            farm_size = float(raw_farm_size) if raw_farm_size not in (None, '') else 1.0
+        except (TypeError, ValueError):
+            return jsonify({'success': False, 'message': 'Invalid farm_size value'}), 400
+        if farm_size <= 0:
+            return jsonify({'success': False, 'message': 'farm_size must be greater than 0'}), 400
+
+        season = str(data.get('season') or '').strip().lower()
+        water_availability = str(data.get('water_availability') or '').strip().lower()
+        budget = str(data.get('budget') or '').strip().lower()
+        coordinates = data.get('coordinates')
+
         # Import helper functions
         from crop_recommendation_helper import get_weather_data, get_crop_recommendations, get_farming_tips
-        
-        # Get weather data (simulated)
-        weather = get_weather_data(location)
-        
+
+        # Get real-time weather data via Open-Meteo (falls back cleanly if offline)
+        weather = get_weather_data(location, coordinates=coordinates)
+
+        # Build live market price map (data.gov.in first, then MySQL market_prices)
+        live_prices = {}
+        try:
+            live_records = fetch_live_market_prices(limit=500)
+            for rec in live_records:
+                comm = str(rec.get('commodity') or '').strip().lower()
+                raw_price = rec.get('modal_price') or rec.get('price')
+                if comm and raw_price and comm not in live_prices:
+                    try:
+                        live_prices[comm] = round(float(raw_price))
+                    except (TypeError, ValueError):
+                        continue
+        except Exception as e:
+            print(f"Live price lookup warning: {e}")
+
+        if not live_prices:
+            try:
+                for row in MarketPrice.query.order_by(MarketPrice.price_date.desc()).limit(100).all():
+                    comm = row.commodity.strip().lower()
+                    if comm not in live_prices and row.price is not None:
+                        live_prices[comm] = round(float(row.price))
+            except Exception as e:
+                print(f"DB price lookup warning: {e}")
+
         # Get crop recommendations
         recommendations = get_crop_recommendations(
-            soil_type, soil_ph, season, water_availability, 
-            budget, weather, farm_size
+            soil_type, soil_ph, season, water_availability,
+            budget, weather, farm_size, live_prices=live_prices
         )
-        
+
         # Get farming tips
         tips = get_farming_tips(soil_type, season, weather)
-        
+
         return jsonify({
             'success': True,
             'weather': weather,
             'recommendations': recommendations,
             'tips': tips,
-            'location': location
+            'location': weather.get('location') or location
         })
         
     except Exception as e:
@@ -997,47 +1251,72 @@ def crop_recommendation():
 def book_equipment():
     """Book equipment"""
     try:
-        auth_header = request.headers.get('Authorization', '')
-        if not auth_header.startswith('Bearer '):
-            return jsonify({'success': False, 'message': 'No token provided'}), 401
-        
-        token = auth_header.split(' ')[1]
-        payload = jwt.decode(token, JWT_SECRET, algorithms=['HS256'])
-        user_id = payload['user_id']
-        
-        data = request.get_json()
+        user_id, auth_error = get_authenticated_user_id()
+        if auth_error:
+            return auth_error
+
+        data, err = get_json_body()
+        if err:
+            return err
+
+        equipment_name = str(data.get('equipmentName') or '').strip()
+        address = str(data.get('address') or '').strip()
+        phone = str(data.get('phone') or '').strip()
+        email = str(data.get('email') or '').strip()
+
+        if not equipment_name or not address or not phone or not email:
+            return jsonify({'success': False, 'message': 'Missing required booking fields'}), 400
+
+        try:
+            start_date = parse_iso_date(data.get('startDate'))
+            return_date = parse_iso_date(data.get('returnDate'))
+        except ValueError as ve:
+            return jsonify({'success': False, 'message': f'Invalid booking date: {str(ve)}'}), 400
+
+        if return_date < start_date:
+            return jsonify({'success': False, 'message': 'returnDate cannot be before startDate'}), 400
+
+        try:
+            num_days = int(data.get('numDays'))
+            total_amount = float(data.get('totalAmount'))
+        except (TypeError, ValueError):
+            return jsonify({'success': False, 'message': 'Invalid numDays or totalAmount'}), 400
+
+        if num_days <= 0 or total_amount < 0:
+            return jsonify({'success': False, 'message': 'numDays must be positive and totalAmount cannot be negative'}), 400
         
         booking = EquipmentBooking(
             user_id=user_id,
-            equipment_name=data.get('equipmentName'),
-            start_date=datetime.fromisoformat(data.get('startDate')).date(),
-            return_date=datetime.fromisoformat(data.get('returnDate')).date(),
-            num_days=data.get('numDays'),
-            total_amount=data.get('totalAmount'),
-            address=data.get('address'),
-            phone=data.get('phone'),
-            email=data.get('email')
+            equipment_name=equipment_name,
+            start_date=start_date,
+            return_date=return_date,
+            num_days=num_days,
+            total_amount=total_amount,
+            address=address,
+            phone=phone,
+            email=email
         )
         
         db.session.add(booking)
+        db.session.flush()
         
         # Add to Farm Analytics (Transactions)
         transaction = FarmTransaction(
             user_id=user_id,
             transaction_type='expense',
             category='Equipment',
-            amount=data.get('totalAmount'),
-            transaction_date=datetime.fromisoformat(data.get('startDate')).date(),
-            description=f"Equipment Rental: {data.get('equipmentName')}",
+            amount=total_amount,
+            transaction_date=start_date,
+            description=f"Equipment Rental: {equipment_name}",
             auto_generated=True,
-            source_id=None # We could link this to booking_id after commit if needed
+            source_id=booking.booking_id
         )
         db.session.add(transaction)
         
         db.session.commit()
         
         # Send confirmation email
-        email_success, email_msg = EmailService.send_booking_confirmation(data.get('email'), data)
+        email_success, email_msg = EmailService.send_booking_confirmation(email, data)
         
         return jsonify({
             'success': True,
@@ -1067,6 +1346,68 @@ def get_admin_stats():
     except Exception as e:
         return jsonify({'success': False, 'message': str(e)}), 500
 
+
+@app.route('/api/admin/users', methods=['GET'])
+def get_admin_users():
+    """Get all users for database viewer"""
+    try:
+        users = User.query.order_by(User.user_id.asc()).all()
+        users_map = {
+            str(u.user_id): {
+                'username': u.username,
+                'email': u.email,
+                'phone': u.phone or '',
+                'created_at': u.created_at.isoformat() if u.created_at else None,
+                'last_login': u.last_login.isoformat() if u.last_login else None
+            }
+            for u in users
+        }
+        return jsonify({'success': True, 'users': users_map})
+    except Exception as e:
+        return jsonify({'success': False, 'message': str(e)}), 500
+
+
+@app.route('/api/admin/otp', methods=['GET'])
+def get_admin_otps():
+    """Get OTP records for database viewer"""
+    try:
+        otps = OTP.query.order_by(OTP.created_at.desc()).all()
+        otp_map = {
+            str(o.otp_id): {
+                'email': o.identifier,
+                'otp': o.otp_code,
+                'purpose': o.purpose,
+                'is_used': o.is_used,
+                'created_at': o.created_at.isoformat() if o.created_at else None,
+                'expires_at': o.expires_at.isoformat() if o.expires_at else None
+            }
+            for o in otps
+        }
+        return jsonify({'success': True, 'otp_data': otp_map})
+    except Exception as e:
+        return jsonify({'success': False, 'message': str(e)}), 500
+
+
+@app.route('/api/admin/login-history', methods=['GET'])
+def get_admin_login_history():
+    """Get login history for database viewer"""
+    try:
+        entries = LoginHistory.query.order_by(LoginHistory.created_at.asc()).all()
+        history = [
+            {
+                'username': h.username or '',
+                'email': h.email or '',
+                'action': h.action,
+                'success': h.success,
+                'ip': h.ip_address or '',
+                'timestamp': h.created_at.isoformat() if h.created_at else None
+            }
+            for h in entries
+        ]
+        return jsonify({'success': True, 'history': history})
+    except Exception as e:
+        return jsonify({'success': False, 'message': str(e)}), 500
+
 # ============================================
 # CROP MANAGEMENT ENDPOINTS
 # ============================================
@@ -1074,13 +1415,9 @@ def get_admin_stats():
 def get_crops():
     """Get all crops for a user"""
     try:
-        auth_header = request.headers.get('Authorization', '')
-        if not auth_header.startswith('Bearer '):
-            return jsonify({'success': False, 'message': 'No token provided'}), 401
-
-        token = auth_header.split(' ')[1]
-        payload = jwt.decode(token, JWT_SECRET, algorithms=['HS256'])
-        user_id = payload['user_id']
+        user_id, auth_error = get_authenticated_user_id()
+        if auth_error:
+            return auth_error
 
         crops = Crop.query.filter_by(user_id=user_id).all()
 
@@ -1095,25 +1432,61 @@ def get_crops():
 def add_crop():
     """Add a new crop"""
     try:
-        auth_header = request.headers.get('Authorization', '')
-        if not auth_header.startswith('Bearer '):
-            return jsonify({'success': False, 'message': 'No token provided'}), 401
+        user_id, auth_error = get_authenticated_user_id()
+        if auth_error:
+            return auth_error
 
-        token = auth_header.split(' ')[1]
-        payload = jwt.decode(token, JWT_SECRET, algorithms=['HS256'])
-        user_id = payload['user_id']
+        data, err = get_json_body()
+        if err:
+            return err
 
-        data = request.get_json()
+        crop_name = str(data.get('crop_name') or data.get('cropName') or data.get('name') or '').strip()
+        crop_type = str(data.get('crop_type') or data.get('cropType') or data.get('type') or '').strip()
+        raw_area = data.get('farm_area')
+        if raw_area is None:
+            raw_area = data.get('farmArea')
+        if raw_area is None:
+            raw_area = data.get('area')
+        raw_planting_date = data.get('planting_date') or data.get('plantingDate')
+        raw_harvest_date = data.get('harvest_date') or data.get('harvestDate')
+
+        if not crop_name or not crop_type or raw_area in (None, '') or not raw_planting_date or not raw_harvest_date:
+            return jsonify({
+                'success': False,
+                'message': 'crop_name, crop_type, farm_area, planting_date, and harvest_date are required'
+            }), 400
+
+        try:
+            farm_area = float(raw_area)
+        except (TypeError, ValueError):
+            return jsonify({'success': False, 'message': 'Invalid farm_area value'}), 400
+
+        try:
+            planting_date = parse_iso_date(raw_planting_date)
+            harvest_date = parse_iso_date(raw_harvest_date)
+        except ValueError as ve:
+            return jsonify({'success': False, 'message': f'Invalid crop date: {str(ve)}'}), 400
+
+        expected_yield = data.get('expected_yield') if 'expected_yield' in data else data.get('expectedYield')
+        actual_yield = data.get('actual_yield') if 'actual_yield' in data else data.get('actualYield')
+        try:
+            expected_yield = float(expected_yield) if expected_yield not in (None, '') else None
+            actual_yield = float(actual_yield) if actual_yield not in (None, '') else None
+        except (TypeError, ValueError):
+            return jsonify({'success': False, 'message': 'Invalid yield value'}), 400
 
         crop = Crop(
             user_id=user_id,
-            name=data.get('name'),
-            type=data.get('type'),
-            area=data.get('area'),
-            planting_date=datetime.fromisoformat(data.get('plantingDate')) if data.get('plantingDate') else None,
-            harvest_date=datetime.fromisoformat(data.get('harvestDate')) if data.get('harvestDate') else None,
-            stage=data.get('stage'),
-            health=data.get('health', 'Good')
+            crop_name=crop_name,
+            crop_type=crop_type,
+            farm_area=farm_area,
+            planting_date=planting_date,
+            harvest_date=harvest_date,
+            expected_yield=expected_yield,
+            actual_yield=actual_yield,
+            status=str(data.get('status') or 'active').strip(),
+            location=data.get('location'),
+            notes=data.get('notes')
         )
 
         db.session.add(crop)
@@ -1132,35 +1505,61 @@ def add_crop():
 def update_crop(crop_id):
     """Update a crop"""
     try:
-        auth_header = request.headers.get('Authorization', '')
-        if not auth_header.startswith('Bearer '):
-            return jsonify({'success': False, 'message': 'No token provided'}), 401
+        user_id, auth_error = get_authenticated_user_id()
+        if auth_error:
+            return auth_error
 
-        token = auth_header.split(' ')[1]
-        payload = jwt.decode(token, JWT_SECRET, algorithms=['HS256'])
-        user_id = payload['user_id']
-
-        crop = Crop.query.filter_by(id=crop_id, user_id=user_id).first()
+        crop = Crop.query.filter_by(crop_id=crop_id, user_id=user_id).first()
 
         if not crop:
             return jsonify({'success': False, 'message': 'Crop not found'}), 404
 
-        data = request.get_json()
+        data, err = get_json_body()
+        if err:
+            return err
 
-        if 'name' in data:
-            crop.name = data['name']
-        if 'type' in data:
-            crop.type = data['type']
-        if 'area' in data:
-            crop.area = data['area']
-        if 'plantingDate' in data:
-            crop.planting_date = datetime.fromisoformat(data['plantingDate'])
-        if 'harvestDate' in data:
-            crop.harvest_date = datetime.fromisoformat(data['harvestDate'])
-        if 'stage' in data:
-            crop.stage = data['stage']
-        if 'health' in data:
-            crop.health = data['health']
+        if 'crop_name' in data or 'cropName' in data or 'name' in data:
+            crop.crop_name = str(data.get('crop_name') or data.get('cropName') or data.get('name') or '').strip()
+        if 'crop_type' in data or 'cropType' in data or 'type' in data:
+            crop.crop_type = str(data.get('crop_type') or data.get('cropType') or data.get('type') or '').strip()
+        if 'farm_area' in data or 'farmArea' in data or 'area' in data:
+            raw_area = data.get('farm_area')
+            if raw_area is None:
+                raw_area = data.get('farmArea')
+            if raw_area is None:
+                raw_area = data.get('area')
+            try:
+                crop.farm_area = float(raw_area)
+            except (TypeError, ValueError):
+                return jsonify({'success': False, 'message': 'Invalid farm_area value'}), 400
+        if 'planting_date' in data or 'plantingDate' in data:
+            try:
+                crop.planting_date = parse_iso_date(data.get('planting_date') or data.get('plantingDate'))
+            except ValueError as ve:
+                return jsonify({'success': False, 'message': f'Invalid planting_date: {str(ve)}'}), 400
+        if 'harvest_date' in data or 'harvestDate' in data:
+            try:
+                crop.harvest_date = parse_iso_date(data.get('harvest_date') or data.get('harvestDate'))
+            except ValueError as ve:
+                return jsonify({'success': False, 'message': f'Invalid harvest_date: {str(ve)}'}), 400
+        if 'expected_yield' in data or 'expectedYield' in data:
+            raw_val = data.get('expected_yield') if 'expected_yield' in data else data.get('expectedYield')
+            try:
+                crop.expected_yield = float(raw_val) if raw_val not in (None, '') else None
+            except (TypeError, ValueError):
+                return jsonify({'success': False, 'message': 'Invalid expected_yield value'}), 400
+        if 'actual_yield' in data or 'actualYield' in data:
+            raw_val = data.get('actual_yield') if 'actual_yield' in data else data.get('actualYield')
+            try:
+                crop.actual_yield = float(raw_val) if raw_val not in (None, '') else None
+            except (TypeError, ValueError):
+                return jsonify({'success': False, 'message': 'Invalid actual_yield value'}), 400
+        if 'status' in data:
+            crop.status = str(data['status']).strip()
+        if 'location' in data:
+            crop.location = data['location']
+        if 'notes' in data:
+            crop.notes = data['notes']
 
         db.session.commit()
 
@@ -1177,15 +1576,11 @@ def update_crop(crop_id):
 def delete_crop(crop_id):
     """Delete a crop"""
     try:
-        auth_header = request.headers.get('Authorization', '')
-        if not auth_header.startswith('Bearer '):
-            return jsonify({'success': False, 'message': 'No token provided'}), 401
+        user_id, auth_error = get_authenticated_user_id()
+        if auth_error:
+            return auth_error
 
-        token = auth_header.split(' ')[1]
-        payload = jwt.decode(token, JWT_SECRET, algorithms=['HS256'])
-        user_id = payload['user_id']
-
-        crop = Crop.query.filter_by(id=crop_id, user_id=user_id).first()
+        crop = Crop.query.filter_by(crop_id=crop_id, user_id=user_id).first()
 
         if not crop:
             return jsonify({'success': False, 'message': 'Crop not found'}), 404
@@ -1209,18 +1604,10 @@ def delete_crop(crop_id):
 def get_profile():
     """Get user profile (requires JWT)"""
     try:
-        auth_header = request.headers.get('Authorization', '')
-        if not auth_header.startswith('Bearer '):
-            return jsonify({'success': False, 'message': 'No token provided'}), 401
-        
-        token = auth_header.split(' ')[1]
-        
-        try:
-            payload = jwt.decode(token, JWT_SECRET, algorithms=['HS256'])
-        except:
-            return jsonify({'success': False, 'message': 'Invalid token'}), 401
-        
-        user_id = payload['user_id']
+        user_id, auth_error = get_authenticated_user_id()
+        if auth_error:
+            return auth_error
+
         user = User.query.filter_by(user_id=user_id).first()
         
         if not user:
@@ -1249,15 +1636,13 @@ def get_profile():
 def get_irrigation_records():
     """Get all irrigation records for a user"""
     try:
-        auth_header = request.headers.get('Authorization', '')
-        if not auth_header.startswith('Bearer '):
-            return jsonify({'success': False, 'message': 'No token provided'}), 401
+        user_id, auth_error = get_authenticated_user_id()
+        if auth_error:
+            return auth_error
         
-        token = auth_header.split(' ')[1]
-        payload = jwt.decode(token, JWT_SECRET, algorithms=['HS256'])
-        user_id = payload['user_id']
-        
-        records = IrrigationRecord.query.filter_by(user_id=user_id).order_by(IrrigationRecord.date.desc()).all()
+        records = IrrigationRecord.query.filter_by(
+            user_id=user_id
+        ).order_by(IrrigationRecord.irrigation_date.desc()).all()
         
         return jsonify({
             'success': True,
@@ -1270,24 +1655,67 @@ def get_irrigation_records():
 def add_irrigation_record():
     """Add a new irrigation record"""
     try:
-        auth_header = request.headers.get('Authorization', '')
-        if not auth_header.startswith('Bearer '):
-            return jsonify({'success': False, 'message': 'No token provided'}), 401
+        user_id, auth_error = get_authenticated_user_id()
+        if auth_error:
+            return auth_error
         
-        token = auth_header.split(' ')[1]
-        payload = jwt.decode(token, JWT_SECRET, algorithms=['HS256'])
-        user_id = payload['user_id']
-        
-        data = request.get_json()
+        data, err = get_json_body()
+        if err:
+            return err
+
+        crop_id = data.get('crop_id') if 'crop_id' in data else data.get('cropId')
+        crop_name = str(data.get('crop_name') or data.get('cropName') or '').strip()
+
+        if crop_id not in (None, ''):
+            crop = Crop.query.filter_by(crop_id=crop_id, user_id=user_id).first()
+            if not crop:
+                return jsonify({'success': False, 'message': 'Crop not found'}), 404
+            if not crop_name:
+                crop_name = crop.crop_name
+            crop_id = crop.crop_id
+        else:
+            crop_id = None
+
+        raw_water_used = data.get('water_used')
+        if raw_water_used is None:
+            raw_water_used = data.get('waterUsed')
+        if raw_water_used is None:
+            raw_water_used = data.get('water_amount')
+
+        raw_duration = data.get('duration')
+        if not crop_name or raw_water_used in (None, '') or raw_duration in (None, ''):
+            return jsonify({
+                'success': False,
+                'message': 'crop_name, water_used, and duration are required'
+            }), 400
+
+        try:
+            water_used = float(raw_water_used)
+            duration = int(raw_duration)
+        except (TypeError, ValueError):
+            return jsonify({'success': False, 'message': 'Invalid water_used or duration value'}), 400
+
+        raw_date = data.get('irrigation_date') or data.get('date')
+        try:
+            irrigation_date = parse_iso_date(raw_date) if raw_date else datetime.now().date()
+        except ValueError as ve:
+            return jsonify({'success': False, 'message': f'Invalid irrigation_date: {str(ve)}'}), 400
+
+        raw_cost = data.get('cost')
+        try:
+            cost = float(raw_cost) if raw_cost not in (None, '') else None
+        except (TypeError, ValueError):
+            return jsonify({'success': False, 'message': 'Invalid cost value'}), 400
         
         record = IrrigationRecord(
             user_id=user_id,
-            crop_id=data.get('crop_id'),
-            date=datetime.fromisoformat(data.get('date')) if data.get('date') else datetime.now(),
-            water_amount=data.get('water_amount'),
+            crop_id=crop_id,
+            crop_name=crop_name,
+            irrigation_date=irrigation_date,
+            water_used=water_used,
+            duration=duration,
             method=data.get('method'),
-            duration=data.get('duration'),
-            notes=data.get('notes')
+            cost=cost
         )
         
         db.session.add(record)
@@ -1302,21 +1730,130 @@ def add_irrigation_record():
         db.session.rollback()
         return jsonify({'success': False, 'message': f'Error: {str(e)}'}), 500
 
+
+# ============================================
+# FARM TRANSACTIONS / ANALYTICS ENDPOINTS
+# ============================================
+@app.route('/api/transactions', methods=['GET'])
+def get_transactions():
+    """Get all real farm transactions for the authenticated user"""
+    try:
+        user_id, auth_error = get_authenticated_user_id()
+        if auth_error:
+            return auth_error
+
+        rows = FarmTransaction.query.filter_by(
+            user_id=user_id
+        ).order_by(FarmTransaction.transaction_date.desc(), FarmTransaction.transaction_id.desc()).all()
+
+        return jsonify({
+            'success': True,
+            'transactions': [row.to_dict() for row in rows]
+        })
+    except Exception as e:
+        return jsonify({'success': False, 'message': f'Error: {str(e)}'}), 500
+
+
+@app.route('/api/transactions', methods=['POST'])
+def add_transaction():
+    """Add a new farm transaction for the authenticated user"""
+    try:
+        user_id, auth_error = get_authenticated_user_id()
+        if auth_error:
+            return auth_error
+
+        data, err = get_json_body()
+        if err:
+            return err
+
+        tx_type = str(data.get('transaction_type') or data.get('type') or '').strip().lower()
+        category = str(data.get('category') or '').strip()
+        description = str(data.get('description') or '').strip()
+        raw_amount = data.get('amount')
+        raw_date = data.get('transaction_date') or data.get('date')
+
+        if tx_type not in ('income', 'expense'):
+            return jsonify({'success': False, 'message': 'type must be income or expense'}), 400
+        if not category or not description or raw_amount in (None, ''):
+            return jsonify({'success': False, 'message': 'category, description, and amount are required'}), 400
+
+        try:
+            amount = float(raw_amount)
+        except (TypeError, ValueError):
+            return jsonify({'success': False, 'message': 'Invalid amount value'}), 400
+        if amount <= 0:
+            return jsonify({'success': False, 'message': 'amount must be greater than 0'}), 400
+
+        try:
+            tx_date = parse_iso_date(raw_date) if raw_date else datetime.now().date()
+        except ValueError as ve:
+            return jsonify({'success': False, 'message': f'Invalid date: {str(ve)}'}), 400
+
+        tx = FarmTransaction(
+            user_id=user_id,
+            transaction_type=tx_type,
+            category=category,
+            amount=amount,
+            transaction_date=tx_date,
+            description=description,
+            auto_generated=False,
+            source_id=None
+        )
+        db.session.add(tx)
+        db.session.commit()
+
+        return jsonify({
+            'success': True,
+            'message': 'Transaction added successfully',
+            'transaction': tx.to_dict()
+        })
+    except Exception as e:
+        db.session.rollback()
+        return jsonify({'success': False, 'message': f'Error: {str(e)}'}), 500
+
+
+@app.route('/api/transactions/<int:transaction_id>', methods=['DELETE'])
+def delete_transaction(transaction_id):
+    """Delete a farm transaction belonging to the authenticated user"""
+    try:
+        user_id, auth_error = get_authenticated_user_id()
+        if auth_error:
+            return auth_error
+
+        tx = FarmTransaction.query.filter_by(transaction_id=transaction_id, user_id=user_id).first()
+        if not tx:
+            return jsonify({'success': False, 'message': 'Transaction not found'}), 404
+
+        db.session.delete(tx)
+        db.session.commit()
+
+        return jsonify({
+            'success': True,
+            'message': 'Transaction deleted successfully'
+        })
+    except Exception as e:
+        db.session.rollback()
+        return jsonify({'success': False, 'message': f'Error: {str(e)}'}), 500
+
 if __name__ == '__main__':
     print("\n" + "=" * 70)
-    print("🌾 AGRIADVISOR - BACKEND SERVER")
+    print("AGRIADVISOR - BACKEND SERVER")
     print("=" * 70)
-    print(f"✅ Server URL: http://localhost:5000")
-    print(f"✅ Storage: SQLite Database")
-    print(f"✅ Database File: agriadvisor.db")
-    print(f"✅ SMTP Email: {SMTP_EMAIL}")
-    
-    # Test database connection
+
+    print(f"Environment: {env}")
+    print("Server URL: http://localhost:5000")
+    print(f"SMTP Email: {SMTP_EMAIL}")
+    print(f"Database: {app.config['MYSQL_DATABASE']}")
+
     if test_connection(app):
-        print(f"✅ Database: CONNECTED")
+        print("Database: CONNECTED")
     else:
-        print(f"❌ Database: CONNECTION FAILED")
-    
-    print("=" * 70 + "\n")
-    
-    app.run(host='0.0.0.0', port=5000, debug=True)
+        raise RuntimeError("Database connection failed")
+
+    print("=" * 70)
+
+    app.run(
+        host="0.0.0.0",
+        port=int(os.getenv("PORT", "5000")),
+        debug=app.config["DEBUG"]
+    )
