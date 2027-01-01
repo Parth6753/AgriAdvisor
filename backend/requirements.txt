@@ -4,9 +4,9 @@ Flask-CORS==4.0.0
 Flask-SQLAlchemy==3.1.1
 
 # Database (SQLite is built into Python, no extra driver needed!)
-SQLAlchemy==2.0.23
+SQLAlchemy>=2.0.36,<2.1
 PyMySQL==1.1.0
-cryptography==41.0.7
+cryptography>=42.0.0
 
 # Authentication
 PyJWT==2.8.0
