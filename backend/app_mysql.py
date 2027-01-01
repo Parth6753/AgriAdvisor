@@ -1213,7 +1213,7 @@ def crop_recommendation():
         coordinates = data.get('coordinates')
 
         # Import helper functions
-        from crop_recommendation_helper import get_weather_data, get_crop_recommendations, get_farming_tips
+        from crop_recommendation_helper import get_weather_data, get_crop_recommendations, get_farming_tips, get_model_info
 
         # Get real-time weather data via Open-Meteo (falls back cleanly if offline)
         weather = get_weather_data(location, coordinates=coordinates)
@@ -1256,7 +1256,8 @@ def crop_recommendation():
             'weather': weather,
             'recommendations': recommendations,
             'tips': tips,
-            'location': weather.get('location') or location
+            'location': weather.get('location') or location,
+            'model_info': get_model_info()
         })
         
     except Exception as e:

@@ -1,6 +1,11 @@
 """
-Helper functions for crop recommendation
+Helper functions for crop recommendation using:
+  - Real-time weather from Open-Meteo (no API key required)
+  - Trained RandomForestClassifier exported to backend/ml/crop_model.json
+    (1,400 samples, 13 crops, zero heavy ML runtime dependencies on Vercel)
 """
+import json
+import os
 import requests
 
 WMO_CODE_MAP = {
@@ -21,6 +26,217 @@ WMO_CODE_MAP = {
     82: 'Rainy',
     95: 'Rainy',
 }
+
+MODEL_PATH = os.path.join(os.path.dirname(os.path.abspath(__file__)), 'ml', 'crop_model.json')
+_MODEL_CACHE = None
+
+SEASON_MAP = {
+    'kharif': 'rainy',
+    'monsoon': 'rainy',
+    'rainy': 'rainy',
+    'rabi': 'winter',
+    'winter': 'winter',
+    'zaid': 'summer',
+    'summer': 'summer',
+    'spring': 'spring',
+}
+
+WATER_AVAILABILITY_MM = {
+    'low': 55.0,
+    'medium': 110.0,
+    'high': 220.0,
+}
+
+# Metadata for all 13 crops predicted by the trained RandomForest model
+CROPS_METADATA = {
+    'rice': {
+        'name': 'Rice',
+        'icon': '🌾',
+        'description': 'Staple kharif cereal crop with high water requirement',
+        'soil_types': ['clay', 'loamy', 'alluvial'],
+        'growing_period': '120-150 days',
+        'yield': '40-50 quintals/acre',
+        'market_price': 2200,
+        'investment': 25000,
+        'profit_margin': 35,
+    },
+    'maize': {
+        'name': 'Maize',
+        'icon': '🌽',
+        'description': 'Versatile cereal crop suitable for rainy and winter seasons',
+        'soil_types': ['loamy', 'sandy', 'alluvial'],
+        'growing_period': '90-120 days',
+        'yield': '20-25 quintals/acre',
+        'market_price': 2090,
+        'investment': 18000,
+        'profit_margin': 38,
+    },
+    'chickpea': {
+        'name': 'Chickpea',
+        'icon': '🫘',
+        'description': 'High-protein rabi pulse crop with low water need',
+        'soil_types': ['loamy', 'clay', 'black'],
+        'growing_period': '95-115 days',
+        'yield': '8-12 quintals/acre',
+        'market_price': 5440,
+        'investment': 14000,
+        'profit_margin': 45,
+    },
+    'kidneybeans': {
+        'name': 'Kidney Beans',
+        'icon': '🫘',
+        'description': 'Nutritious rajma pulse suited to cool, moderate climates',
+        'soil_types': ['loamy', 'alluvial', 'red'],
+        'growing_period': '100-120 days',
+        'yield': '6-10 quintals/acre',
+        'market_price': 8500,
+        'investment': 16000,
+        'profit_margin': 48,
+    },
+    'pigeonpeas': {
+        'name': 'Pigeon Peas',
+        'icon': '🌿',
+        'description': 'Drought-tolerant tur/arhar pulse with strong market demand',
+        'soil_types': ['black', 'loamy', 'red'],
+        'growing_period': '150-180 days',
+        'yield': '6-9 quintals/acre',
+        'market_price': 7550,
+        'investment': 15000,
+        'profit_margin': 46,
+    },
+    'mothbeans': {
+        'name': 'Moth Beans',
+        'icon': '🌱',
+        'description': 'Heat- and drought-resilient dryland pulse crop',
+        'soil_types': ['sandy', 'loamy', 'red'],
+        'growing_period': '75-90 days',
+        'yield': '4-6 quintals/acre',
+        'market_price': 6800,
+        'investment': 10000,
+        'profit_margin': 40,
+    },
+    'mungbean': {
+        'name': 'Mung Bean',
+        'icon': '🫛',
+        'description': 'Short-duration moong pulse ideal for warm conditions',
+        'soil_types': ['loamy', 'sandy', 'alluvial'],
+        'growing_period': '60-75 days',
+        'yield': '4-7 quintals/acre',
+        'market_price': 8558,
+        'investment': 12000,
+        'profit_margin': 44,
+    },
+    'blackgram': {
+        'name': 'Black Gram',
+        'icon': '🫘',
+        'description': 'Urad dal pulse crop with reliable domestic demand',
+        'soil_types': ['loamy', 'black', 'clay'],
+        'growing_period': '70-90 days',
+        'yield': '5-8 quintals/acre',
+        'market_price': 7400,
+        'investment': 13000,
+        'profit_margin': 43,
+    },
+    'lentil': {
+        'name': 'Lentil',
+        'icon': '🥣',
+        'description': 'Cool-season masoor dal pulse requiring modest irrigation',
+        'soil_types': ['loamy', 'clay', 'alluvial'],
+        'growing_period': '100-120 days',
+        'yield': '5-8 quintals/acre',
+        'market_price': 6425,
+        'investment': 12500,
+        'profit_margin': 42,
+    },
+    'watermelon': {
+        'name': 'Watermelon',
+        'icon': '🍉',
+        'description': 'High-value summer fruit crop thriving in warm, sunny weather',
+        'soil_types': ['sandy', 'loamy', 'alluvial'],
+        'growing_period': '80-100 days',
+        'yield': '120-180 quintals/acre',
+        'market_price': 1500,
+        'investment': 22000,
+        'profit_margin': 52,
+    },
+    'muskmelon': {
+        'name': 'Muskmelon',
+        'icon': '🍈',
+        'description': 'Fast-growing summer melon crop suited to dry, warm climates',
+        'soil_types': ['sandy', 'loamy', 'alluvial'],
+        'growing_period': '75-95 days',
+        'yield': '80-120 quintals/acre',
+        'market_price': 2200,
+        'investment': 20000,
+        'profit_margin': 50,
+    },
+    'cotton': {
+        'name': 'Cotton',
+        'icon': '☁️',
+        'description': 'Major cash crop with strong fiber demand and returns',
+        'soil_types': ['black', 'alluvial', 'red'],
+        'growing_period': '150-180 days',
+        'yield': '12-18 quintals/acre',
+        'market_price': 7121,
+        'investment': 32000,
+        'profit_margin': 48,
+    },
+    'jute': {
+        'name': 'Jute',
+        'icon': '🧵',
+        'description': 'Natural fiber crop suited to humid, high-rainfall regions',
+        'soil_types': ['alluvial', 'loamy', 'clay'],
+        'growing_period': '120-150 days',
+        'yield': '15-22 quintals/acre',
+        'market_price': 5335,
+        'investment': 20000,
+        'profit_margin': 38,
+    },
+}
+
+
+def _load_crop_model():
+    """Load the exported RandomForest JSON model once into memory."""
+    global _MODEL_CACHE
+    if _MODEL_CACHE is None:
+        with open(MODEL_PATH, 'r', encoding='utf-8') as f:
+            _MODEL_CACHE = json.load(f)
+    return _MODEL_CACHE
+
+
+def get_model_info():
+    """Return metadata about the active ML model."""
+    model = _load_crop_model()
+    return {
+        'model_type': model['model_type'],
+        'dataset': model['dataset'],
+        'crops_count': len(model['classes']),
+        'n_estimators': model['n_estimators'],
+        'test_accuracy': model['test_accuracy'],
+        'cv_accuracy_5fold': model['cv_accuracy_5fold'],
+        'features': model['features'],
+    }
+
+
+def _predict_probabilities(model_data, feature_vector):
+    """Run exact RandomForest predict_proba inference in pure Python."""
+    classes = model_data['classes']
+    totals = [0.0] * len(classes)
+    trees = model_data['trees']
+
+    for tree in trees:
+        idx = 0
+        while True:
+            node = tree[idx]
+            if len(node) == 1:
+                for cls_idx, prob in node[0]:
+                    totals[cls_idx] += prob
+                break
+            feat, thresh, left, right = node
+            idx = left if feature_vector[feat] <= thresh else right
+
+    n_trees = float(len(trees))
+    return [(classes[i], totals[i] / n_trees) for i in range(len(classes))]
 
 
 def get_weather_data(location, coordinates=None):
@@ -86,211 +302,131 @@ def get_weather_data(location, coordinates=None):
 
 
 def get_crop_recommendations(soil_type, soil_ph, season, water_availability, budget, weather, farm_size, live_prices=None):
-    """Generate crop recommendations based on conditions and optional live market prices."""
+    """Predict top crop recommendations using the trained RandomForest model + live weather & prices."""
     live_prices = live_prices or {}
-    
-    # Comprehensive crop database
-    crops_database = {
-        'rice': {
-            'name': 'Rice',
-            'icon': '🌾',
-            'description': 'Staple food crop, high demand',
-            'soil_types': ['clay', 'loamy', 'alluvial'],
-            'seasons': ['kharif'],
-            'water_need': 'high',
-            'ph_range': (5.5, 7.0),
-            'growing_period': '120-150 days',
-            'yield': '40-50 quintals/acre',
-            'market_price': 2000,
-            'investment': 25000,
-            'profit_margin': 35
-        },
-        'wheat': {
-            'name': 'Wheat',
-            'icon': '🌾',
-            'description': 'Major cereal crop, excellent market',
-            'soil_types': ['loamy', 'clay', 'alluvial'],
-            'seasons': ['rabi'],
-            'water_need': 'medium',
-            'ph_range': (6.0, 7.5),
-            'growing_period': '120-140 days',
-            'yield': '25-30 quintals/acre',
-            'market_price': 2150,
-            'investment': 20000,
-            'profit_margin': 40
-        },
-        'cotton': {
-            'name': 'Cotton',
-            'icon': '☁️',
-            'description': 'Cash crop, high profit potential',
-            'soil_types': ['black', 'alluvial', 'red'],
-            'seasons': ['kharif'],
-            'water_need': 'medium',
-            'ph_range': (6.0, 8.0),
-            'growing_period': '150-180 days',
-            'yield': '15-20 quintals/acre',
-            'market_price': 6500,
-            'investment': 35000,
-            'profit_margin': 50
-        },
-        'maize': {
-            'name': 'Maize',
-            'icon': '🌽',
-            'description': 'Versatile crop, good market',
-            'soil_types': ['loamy', 'sandy', 'alluvial'],
-            'seasons': ['kharif', 'rabi'],
-            'water_need': 'medium',
-            'ph_range': (5.5, 7.5),
-            'growing_period': '90-120 days',
-            'yield': '20-25 quintals/acre',
-            'market_price': 1850,
-            'investment': 18000,
-            'profit_margin': 38
-        },
-        'tomato': {
-            'name': 'Tomato',
-            'icon': '🍅',
-            'description': 'tomatoDesc',
-            'soil_types': ['loamy', 'sandy', 'red'],
-            'seasons': ['rabi', 'zaid'],
-            'water_need': 'medium',
-            'ph_range': (6.0, 7.0),
-            'growing_period': '90-120 days',
-            'yield': '150-200 quintals/acre',
-            'market_price': 2500,
-            'investment': 30000,
-            'profit_margin': 55
-        },
-        'potato': {
-            'name': 'Potato',
-            'icon': '🥔',
-            'description': 'potatoDesc',
-            'soil_types': ['loamy', 'sandy', 'alluvial'],
-            'seasons': ['rabi'],
-            'water_need': 'medium',
-            'ph_range': (5.5, 6.5),
-            'growing_period': '90-120 days',
-            'yield': '100-150 quintals/acre',
-            'market_price': 1800,
-            'investment': 28000,
-            'profit_margin': 42
-        }
+    model_data = _load_crop_model()
+
+    temperature = float(weather.get('temperature', 28))
+    humidity = float(weather.get('humidity', 65))
+    live_rainfall = float(weather.get('rainfall', 0) or 0)
+    ph = float(soil_ph) if soil_ph not in (None, '') else 6.5
+
+    # Map categorical water availability + live precipitation into dataset scale (20–298 mm)
+    base_water = WATER_AVAILABILITY_MM.get(str(water_availability or '').strip().lower(), 110.0)
+    water_mm = max(20.0, min(298.0, base_water + min(live_rainfall * 2.0, 60.0)))
+
+    mapped_season = SEASON_MAP.get(str(season or '').strip().lower(), 'rainy')
+    feature_vector = [
+        temperature,
+        humidity,
+        ph,
+        water_mm,
+        1.0 if mapped_season == 'rainy' else 0.0,
+        1.0 if mapped_season == 'winter' else 0.0,
+        1.0 if mapped_season == 'spring' else 0.0,
+        1.0 if mapped_season == 'summer' else 0.0,
+    ]
+
+    probs = _predict_probabilities(model_data, feature_vector)
+
+    budget_ranges = {
+        'low': (0, 50000),
+        'medium': (50000, 200000),
+        'high': (200000, float('inf')),
     }
-    
-    recommendations = []
-    
-    for crop_id, crop in crops_database.items():
-        suitability = 0
-        reasons = []
-        
-        # Check soil type compatibility
-        if soil_type in crop['soil_types']:
-            suitability += 30
+    budget_min, budget_max = budget_ranges.get(str(budget or '').strip().lower(), (0, float('inf')))
+    soil_norm = str(soil_type or '').strip().lower()
+
+    ranked = []
+    for crop_id, prob in probs:
+        if prob <= 0:
+            continue
+        meta = CROPS_METADATA.get(crop_id)
+        if not meta:
+            continue
+
+        # Light soil-type tie-breaker without overriding ML probability ordering meaningfully
+        soil_match = soil_norm in meta['soil_types'] if soil_norm else False
+        investment_per_farm = meta['investment'] * float(farm_size)
+        fits_budget = budget_min <= investment_per_farm <= budget_max
+
+        reasons = [f"ML prediction confidence: {round(prob * 100, 1)}%"]
+        if soil_match:
             reasons.append("excellent_soil_match")
-        elif soil_type:
-            suitability += 10
-            reasons.append("can_grow_with_amendments")
-        
-        # Check season compatibility
-        if season in crop['seasons'] or 'perennial' in crop['seasons']:
-            suitability += 25
+        if mapped_season:
             reasons.append("perfect_season_match")
-        
-        # Check water availability
-        water_match = {
-            'high': ['high', 'medium'],
-            'medium': ['medium', 'low'],
-            'low': ['low']
-        }
-        if crop['water_need'] in water_match.get(water_availability, []):
-            suitability += 20
-            reasons.append("water_requirement_match")
-        
-        # Check pH compatibility
-        if soil_ph:
-            ph_min, ph_max = crop['ph_range']
-            if ph_min <= float(soil_ph) <= ph_max:
-                suitability += 15
-                reasons.append("ideal_ph_range")
-        else:
-            suitability += 10
-        
-        # Check budget compatibility
-        budget_ranges = {
-            'low': (0, 50000),
-            'medium': (50000, 200000),
-            'high': (200000, float('inf'))
-        }
-        budget_min, budget_max = budget_ranges.get(budget, (0, float('inf')))
-        investment_per_farm = crop['investment'] * farm_size
-        
-        if budget_min <= investment_per_farm <= budget_max:
-            suitability += 10
+        if fits_budget:
             reasons.append("fits_budget")
-        
-        # Weather bonus
-        if weather['temperature'] >= 25 and crop_id in ['cotton', 'tomato']:
-            suitability += 5
-            reasons.append("favorable_temperature")
-        
-        if suitability >= 50:
-            live_price = live_prices.get(crop['name'].lower())
-            recommendations.append({
-                'name': crop['name'],
-                'icon': crop['icon'],
-                'description': crop['description'],
-                'suitability': min(suitability, 100),
-                'growing_period': crop['growing_period'],
-                'yield': crop['yield'],
-                'market_price': live_price if live_price is not None else crop['market_price'],
-                'price_is_real_time': live_price is not None,
-                'investment': crop['investment'] * farm_size,
-                'profit_margin': crop['profit_margin'],
-                'reasons': reasons[:4]
-            })
-    
-    recommendations.sort(key=lambda x: x['suitability'], reverse=True)
-    return recommendations[:6]
-    
+
+        live_price = live_prices.get(meta['name'].lower()) or live_prices.get(crop_id)
+        ranked.append({
+            'name': meta['name'],
+            'icon': meta['icon'],
+            'description': meta['description'],
+            'suitability': round(prob * 100, 1),
+            'ml_confidence': round(prob * 100, 2),
+            'growing_period': meta['growing_period'],
+            'yield': meta['yield'],
+            'market_price': live_price if live_price is not None else meta['market_price'],
+            'price_is_real_time': live_price is not None,
+            'investment': round(investment_per_farm),
+            'profit_margin': meta['profit_margin'],
+            'reasons': reasons[:4],
+            '_sort_key': (prob, 1 if soil_match else 0, 1 if fits_budget else 0),
+        })
+
+    ranked.sort(key=lambda x: x['_sort_key'], reverse=True)
+    results = []
+    for item in ranked[:6]:
+        item.pop('_sort_key', None)
+        results.append(item)
+    return results
+
+
 def get_farming_tips(soil_type, season, weather):
-    """Generate farming tips based on conditions"""
+    """Generate farming tips based on conditions."""
     tips = []
-    
+
     soil_tips = {
         'clay': {
             'icon': '🌍',
             'title': 'clay_soil_mgmt_title',
-            'description': 'clay_soil_mgmt_desc'
+            'description': 'clay_soil_mgmt_desc',
         },
         'sandy': {
             'icon': '🏖️',
             'title': 'sandy_soil_care_title',
-            'description': 'sandy_soil_care_desc'
+            'description': 'sandy_soil_care_desc',
         },
         'loamy': {
             'icon': '✨',
             'title': 'loamy_soil_adv_title',
-            'description': 'loamy_soil_adv_desc'
-        }
+            'description': 'loamy_soil_adv_desc',
+        },
+        'black': {
+            'icon': '🌑',
+            'title': 'loamy_soil_adv_title',
+            'description': 'loamy_soil_adv_desc',
+        },
     }
-    
+
     if soil_type in soil_tips:
         tips.append(soil_tips[soil_type])
-    
+
     season_tips = {
         'kharif': {
             'icon': '🌧️',
             'title': 'monsoon_season_tips_title',
-            'description': 'monsoon_season_tips_desc'
+            'description': 'monsoon_season_tips_desc',
         },
         'rabi': {
             'icon': '❄️',
             'title': 'winter_season_tips_title',
-            'description': 'winter_season_tips_desc'
-        }
+            'description': 'winter_season_tips_desc',
+        },
     }
-    
+
     if season in season_tips:
         tips.append(season_tips[season])
-    
+
     return tips[:5]
