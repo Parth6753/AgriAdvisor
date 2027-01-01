@@ -1,214 +1,210 @@
 # AgriAdvisor
 
-AgriAdvisor is a full-stack agricultural management application built with Flask, MySQL, HTML, CSS, and JavaScript. It brings account management, crop planning, irrigation records, farm analytics, market prices, government scheme information, equipment booking, and weather tools into a single web interface.
+Full-stack agricultural management web application powered by **Flask**, **MySQL (Railway)**, **live weather & market data**, and a **trained RandomForest ML model**, deployed on **Vercel**.
 
-## Features
+**Live Demo:** https://agri-advisor-my.vercel.app
 
-- **User accounts:** Registration, login, OTP verification, password reset, and Google sign-in
-- **Crop management:** Add, update, track, and remove crop records
-- **Crop recommendations:** Input-based suggestions using soil, climate, season, water, and budget information
-- **Irrigation tracking:** Record water usage, duration, irrigation method, and cost
-- **Farm analytics:** Track income, expenses, crop activity, and irrigation data
-- **Market prices:** Retrieve current commodity prices from `data.gov.in`, with fallback data
-- **Government schemes:** Browse agricultural scheme categories and details
-- **Equipment rental:** Create bookings, record associated expenses, and send email receipts
-- **Weather and soil tools:** Access weather and soil-related pages
-- **Database viewer:** Inspect application statistics and user activity
-- **Notifications and reminders:** Send OTP emails, booking confirmations, and equipment return reminders
-- **Multilingual UI:** English, Hindi, and Gujarati language options
+---
 
-## Technology Stack
+## Key Features
 
-| Area | Technology |
-|---|---|
-| Backend | Python, Flask, Flask-SQLAlchemy |
-| Database | MySQL with SQLAlchemy; SQLite supported in testing configuration |
-| Authentication | bcrypt, PyJWT |
-| Email | Gmail-compatible SMTP |
-| Frontend | HTML, CSS, JavaScript, Tailwind CSS |
-| External data | data.gov.in APIs and OpenWeather integration points |
+- **Authentication & Security**
+  - Username/password login, Gmail 6-digit OTP verification, password reset via OTP, and **Google OAuth** sign-in (`GOOGLE_CLIENT_ID` loaded dynamically from `/api/auth/config`).
+  - Auto-login and redirect to dashboard immediately after successful registration.
+  - Stateless **JWT** (`HS256`) authentication with **`bcrypt`** password hashing.
+- **ML-Powered Crop Recommendation**
+  - Trained **`RandomForestClassifier`** (1,400 rows, **13 crops**, **98.93% test & 5-fold CV accuracy**).
+  - Exported to a compact **80.9 KB** JSON tree ensemble (`backend/ml/crop_model.json`) for fast, zero-dependency pure-Python inference on Vercel.
+  - Enriched with **real-time weather** from **Open-Meteo** (no API key required) and **live market prices** from `data.gov.in` / MySQL cache.
+- **Live Market Prices**: Fetches daily mandi prices from `data.gov.in` (AGMARKNET), caches records in MySQL, and falls back to database/sample data if unavailable.
+- **Farm Analytics (MySQL-Backed)**: Add, view, and delete real income/expense transactions (including equipment rental bookings) with live KPI cards (`Total Revenue`, `Total Expenses`, `Net Profit`, `ROI`), interactive charts, and PDF export.
+- **Crop & Irrigation Management**: Track crops, planting/harvest dates, yields, water usage, irrigation methods, and costs.
+- **Equipment Rental**: Book farming equipment with automatic transaction logging, email confirmation receipts, and a daily return-reminder script.
+- **Government Schemes**: Active Indian agricultural schemes loaded from `data.gov.in` (optional), MySQL `government_schemes`, or a curated active list.
+- **Multi-Language UI**: Complete translations across **English (`EN`)**, **Hindi (`हिं`)**, and **Gujarati (`ગુ`)**.
+- **Additional Tools**: Weather Forecast (Open-Meteo), Soil Analysis, Crop Disease Library, and Admin Database Viewer.
+
+---
+
+## Tech Stack
+
+- **Backend:** Python 3.11+, Flask 3, Flask-CORS, Flask-SQLAlchemy, PyMySQL, PyJWT, bcrypt, email-validator
+- **Machine Learning:** scikit-learn (training), pure-Python RandomForest JSON inference (production)
+- **Database:** MySQL 8+ (local XAMPP/MySQL locally, **Railway MySQL** in production)
+- **Frontend:** HTML5, Tailwind CSS, Vanilla JavaScript, Chart.js, jsPDF
+- **External APIs:** Open-Meteo (live weather, no key), `data.gov.in` AGMARKNET (mandi prices), Google OAuth 2.0, Gmail SMTP
+- **Deployment:** Vercel (native Flask runtime via `pyproject.toml`) + Railway (managed MySQL)
+
+---
 
 ## Project Structure
 
 ```text
 AgriAdvisor/
 ├── backend/
-│   ├── app_mysql.py                    # Flask application and API routes
-│   ├── config.py                       # Environment and application configuration
-│   ├── database.py                     # Database initialization and connection helpers
-│   ├── models.py                       # SQLAlchemy models
-│   ├── crop_recommendation_helper.py   # Crop recommendation logic
-│   ├── equipment_reminder_scheduler.py # Daily equipment return reminders
-│   ├── requirements.txt                # Core dependencies
-│   └── requirements_mysql.txt          # Expanded dependency set
-├── frontend/
-│   ├── index.html                      # Sign-in and registration entry point
-│   ├── dashboard_simple.html           # Main dashboard
-│   ├── crop_management.html
-│   ├── crop_recommendation.html
-│   ├── irrigation_management.html
-│   ├── farm_analytics.html
-│   ├── market_prices.html
-│   ├── government_schemes.html
-│   ├── equipment_rental.html
-│   ├── weather_forecast.html
-│   ├── soil_analysis.html
-│   ├── crop_disease_library.html
-│   └── database_viewer.html
-├── START_SERVER.bat                    # Windows startup helper
+│   ├── __init__.py                    # Marks backend as a Python package
+│   ├── app_mysql.py                   # Main Flask app & REST API routes
+│   ├── config.py                      # Dev / Prod / Test config & DATABASE_URL/SSL support
+│   ├── database.py                    # SQLAlchemy init (cloud-DB safe on Vercel)
+│   ├── models.py                      # 9 SQLAlchemy ORM models
+│   ├── crop_recommendation_helper.py  # Open-Meteo weather + pure-Python RF inference
+│   ├── equipment_reminder_scheduler.py# Daily equipment return reminder emails
+│   ├── requirements.txt               # Core backend dependencies
+│   └── ml/
+│       ├── Crop_recommendation.csv    # Training dataset (1,400 rows, 13 crops)
+│       ├── train_crop_model.py        # Trains RF model & exports joblib + JSON
+│       ├── crop_model.joblib          # Trained scikit-learn artifact
+│       └── crop_model.json            # 80.9 KB pure-Python inference model
+├── frontend/                          # HTML/CSS/JS pages & languages/{en,hi,gu}.json
+├── database_schema.sql                # MySQL 8+ reference schema & summary views
+├── pyproject.toml                     # Vercel entrypoint (backend.app_mysql:app) & dependencies
+├── requirements.txt                   # Root Python dependencies
+├── START_SERVER.bat                   # Local Windows launcher
+├── .env.example                       # Environment variables template
 └── README.md
 ```
 
-## Prerequisites
+---
 
-- Python 3.10 or newer
-- MySQL 8 or a compatible server such as MariaDB
-- `pip`
-- Optional: Gmail account with an App Password for email delivery
-- Optional: API credentials for market-price, weather, and Google sign-in features
+## Local Setup & Running
 
-## Configuration
+### 1. Prerequisites
+- **Python 3.11+** (`pip` included)
+- **MySQL 8+ / MariaDB** (local XAMPP/MySQL Server, or a cloud MySQL URI from Railway)
 
-The backend loads environment variables from a `.env` file in the **parent directory of the repository**. For example, if the repository is cloned to `C:\projects\AgriAdvisor` or `/projects/AgriAdvisor`, create `C:\projects\.env` or `/projects/.env`.
+### 2. Install Dependencies
+```bash
+pip install -r requirements.txt
+```
 
-Create the file with values similar to:
+### 3. Configure Environment Variables
+Copy `.env.example` to `.env` in the **project root** and update your values:
 
 ```env
 FLASK_ENV=development
-DEBUG=True
-PORT=5000
+DEBUG=False
 
+# Option A: Cloud MySQL URI (e.g., Railway public URL)
+# DATABASE_URL=mysql://user:password@host:port/database
+# MYSQL_SSL=true
+
+# Option B: Individual MySQL settings (local)
 MYSQL_HOST=localhost
 MYSQL_PORT=3306
 MYSQL_USER=root
-MYSQL_PASSWORD=
+MYSQL_PASSWORD=your-mysql-password
 MYSQL_DATABASE=agriadvisor
 
-SECRET_KEY=replace-with-a-long-random-secret
-JWT_SECRET=replace-with-another-long-random-secret
-JWT_EXPIRATION_HOURS=24
-
+# Gmail SMTP (16-char App Password required for OTP & receipts)
 SMTP_SERVER=smtp.gmail.com
 SMTP_PORT=587
-SMTP_EMAIL=your-email@gmail.com
-SMTP_PASSWORD=your-gmail-app-password
+SMTP_EMAIL=agriadvisor55@gmail.com
+SMTP_PASSWORD=your-google-app-password
 
-GOOGLE_CLIENT_ID=your-google-client-id
+# Google OAuth 2.0 Client ID
+GOOGLE_CLIENT_ID=your-google-client-id.apps.googleusercontent.com
+
+# Security (use two different 32+ char random strings)
+SECRET_KEY=replace-with-random-32-plus-char-secret
+JWT_SECRET=replace-with-different-32-plus-char-secret
+JWT_EXPIRATION_HOURS=24
+
+# Live Market Prices API (free key from data.gov.in)
 DATA_GOV_API_KEY=your-data-gov-api-key
-WEATHER_API_KEY=your-openweather-api-key
+# Optional live schemes dataset resource ID on data.gov.in
+# DATA_GOV_SCHEMES_RESOURCE_ID=
+
 CORS_ORIGINS=http://localhost:5000
 ```
 
-For production, set `FLASK_ENV=production`. Production configuration requires non-empty secrets of at least 32 characters, SMTP credentials, and explicit CORS origins without `*`.
+> `WEATHER_API_KEY` is optional and not required — live weather uses **Open-Meteo**.
 
-## Installation and Running
+### 4. Run Locally
+- **Command line:**
+  ```bash
+  cd backend
+  python app_mysql.py
+  ```
+- **Windows shortcut:** Double-click `START_SERVER.bat`.
 
-### 1. Start MySQL
+Open **http://localhost:5000** in your browser. All 9 database tables are created automatically on startup (`db.create_all()`).
 
-Start MySQL on port `3306`, or update `MYSQL_HOST`, `MYSQL_PORT`, and the credentials in `.env`. The application creates the configured database and tables during startup.
-
-### 2. Install dependencies
-
-From the repository root:
-
+### Optional: Retrain the ML Model
 ```bash
-python -m pip install -r backend/requirements.txt
+cd backend/ml
+python train_crop_model.py
 ```
+Requires `scikit-learn`, `pandas`, `numpy`, and `joblib` locally (not required on Vercel).
 
-### 3. Configure environment variables
-
-Create `.env` in the parent directory of the repository and add the required values described above.
-
-### 4. Start the application
-
-```bash
-cd backend
-python app_mysql.py
-```
-
-Then open <http://localhost:5000>.
-
-The Flask server also serves the static frontend, so no separate frontend server is required.
-
-### Windows
-
-With MySQL running, double-click `START_SERVER.bat` or run it from Command Prompt:
-
-```bat
-START_SERVER.bat
-```
-
-The script checks the Python installation, MySQL port, parent `.env` file, database connection, Flask server, and then opens the application in the default browser.
-
-## Optional Services
-
-### Equipment return reminders
-
-Run the reminder scheduler manually or schedule it daily with Windows Task Scheduler or cron:
-
+### Optional: Equipment Return Reminder Scheduler
 ```bash
 cd backend
 python equipment_reminder_scheduler.py
 ```
 
-It notifies users about equipment expected to be returned the next day.
+---
 
-### Testing configuration
+## Deploying to Vercel + Railway
 
-The testing configuration uses an in-memory SQLite database instead of MySQL:
+1. Create a **MySQL** service on **Railway** (or Aiven / TiDB Cloud) and copy its **public** connection string (`MYSQL_PUBLIC_URL`, not `*.railway.internal`).
+2. Push this repository to GitHub (`.env` is gitignored).
+3. Import the repository into **Vercel** — it reads `pyproject.toml` automatically (`entrypoint = "backend.app_mysql:app"` and `[project].dependencies`).
+4. Add your environment variables in **Vercel → Settings → Environment Variables**:
+   - `FLASK_ENV=production`
+   - `DATABASE_URL=<public MySQL URL>`
+   - `MYSQL_SSL=true`
+   - `SECRET_KEY`, `JWT_SECRET` (32+ chars each)
+   - `SMTP_SERVER`, `SMTP_PORT`, `SMTP_EMAIL`, `SMTP_PASSWORD`
+   - `GOOGLE_CLIENT_ID`, `DATA_GOV_API_KEY`
+   - `CORS_ORIGINS=https://your-app.vercel.app`
+5. In **Google Cloud Console → Credentials**, add your live domain:
+   - Authorized JavaScript origin: `https://your-app.vercel.app`
+   - Authorized redirect URI: `https://your-app.vercel.app/index.html`
+6. Verify deployment at `https://your-app.vercel.app/api/health`.
 
-```bash
-FLASK_ENV=testing python backend/app_mysql.py
-```
+---
 
-## API Overview
+## Database Tables (`backend/models.py`)
 
-| Endpoint | Methods | Purpose |
+| Table | Purpose |
+|---|---|
+| `users` | User accounts and authentication credentials |
+| `otps` | Email verification and password reset OTP codes |
+| `crops` | User crop tracking records |
+| `irrigation_records` | Irrigation logs linked to users/crops |
+| `farm_transactions` | Real income & expense records (auto-logged on equipment bookings) |
+| `market_prices` | Cached commodity prices from `data.gov.in` |
+| `login_history` | Authentication audit trail |
+| `equipment_bookings` | Equipment rental bookings |
+| `government_schemes` | Active farmer schemes |
+
+---
+
+## API Endpoints (`backend/app_mysql.py`)
+
+| Endpoint | Method(s) | Description |
 |---|---|---|
-| `/api/health` | `GET` | Health and database status |
-| `/api/auth/*` | `POST` | Registration, login, OTP, password reset, and Google login |
+| `/api/health` | `GET` | Server, database, and SMTP status |
+| `/api/auth/config` | `GET` | Public `GOOGLE_CLIENT_ID` config for frontend |
+| `/api/auth/check-user` | `POST` | Check username/email availability |
+| `/api/auth/send-otp`, `/api/auth/verify-otp` | `POST` | Gmail OTP verification |
+| `/api/auth/register`, `/api/auth/login`, `/api/auth/google-login` | `POST` | Auth routes (returns JWT + user) |
+| `/api/auth/forgot-password`, `/api/auth/reset-password` | `POST` | OTP-based password reset |
 | `/api/user/profile` | `GET` | Authenticated user profile |
-| `/api/crops` | `GET`, `POST` | List or create crop records |
-| `/api/crops/<crop_id>` | `PUT`, `DELETE` | Update or delete a crop |
-| `/api/irrigation` | `GET`, `POST` | List or create irrigation records |
-| `/api/transactions` | `GET`, `POST`, `DELETE` | Farm income and expense records |
-| `/api/crop-recommendation` | `POST` | Generate crop recommendations |
-| `/api/equipment/book` | `POST` | Create an equipment booking |
-| `/api/market-prices` | `GET` | Market commodity prices |
-| `/api/government-schemes` | `GET` | Government scheme information |
-| `/api/admin/stats` | `GET` | Database overview |
-| `/api/admin/users` | `GET` | User records |
-| `/api/admin/otp` | `GET` | OTP records |
-| `/api/admin/login-history` | `GET` | Login activity |
+| `/api/crops`, `/api/crops/<crop_id>` | `GET`, `POST`, `PUT`, `DELETE` | Crop CRUD (JWT) |
+| `/api/irrigation` | `GET`, `POST` | Irrigation records (JWT) |
+| `/api/transactions`, `/api/transactions/<transaction_id>` | `GET`, `POST`, `DELETE` | Real Farm Analytics transactions (JWT) |
+| `/api/crop-recommendation` | `POST` | ML predictions + live weather & prices (JWT) |
+| `/api/equipment/book` | `POST` | Equipment booking + transaction + receipt email (JWT) |
+| `/api/market-prices` | `GET` | Live `data.gov.in` / MySQL / sample prices |
+| `/api/government-schemes` | `GET` | Active government schemes |
+| `/api/admin/stats`, `/api/admin/users`, `/api/admin/otp`, `/api/admin/login-history` | `GET` | Database viewer endpoints |
 
-Most account and farm operations require a JWT bearer token.
-
-## Database Models
-
-- `User`
-- `OTP`
-- `Crop`
-- `IrrigationRecord`
-- `FarmTransaction`
-- `MarketPrice`
-- `LoginHistory`
-- `EquipmentBooking`
-- `GovernmentScheme`
-
-Tables are created automatically by SQLAlchemy when `app_mysql.py` initializes the application.
+---
 
 ## Troubleshooting
 
-- **Database connection failed:** Confirm that MySQL is running and that `MYSQL_*` values in the parent `.env` file are correct.
-- **Port 5000 is unavailable:** Set `PORT` to another value, then open the matching URL.
-- **OTP or booking email is not sent:** Configure `SMTP_EMAIL` and `SMTP_PASSWORD`, and use a Gmail App Password instead of the normal account password.
-- **Environment variables are ignored:** Confirm `.env` is in the parent directory of the repository, not inside `backend/`.
-- **Google sign-in is unavailable:** Set a valid `GOOGLE_CLIENT_ID` in the environment and in the frontend configuration.
-- **Market prices use fallback data:** Configure `DATA_GOV_API_KEY` or verify network access to the external API.
-
-## Contributing
-
-1. Create a feature branch.
-2. Make focused code or documentation changes.
-3. Test the affected Flask routes and frontend pages locally.
-4. Open a pull request with setup or behavior changes clearly described.
+- **`redirect_uri_mismatch` on Google Sign-In**: Make sure `GOOGLE_CLIENT_ID` in Vercel matches the OAuth client ID in Google Cloud Console where your `https://<domain>/index.html` redirect URI is registered.
+- **`database: "disconnected"` on `/api/health`**: Use Railway's **public** proxy URL (`*.proxy.rlwy.net`), never `*.railway.internal`, and verify `MYSQL_SSL=true`.
+- **`ModuleNotFoundError` on Vercel**: Ensure all runtime packages are listed in `[project].dependencies` inside `pyproject.toml` (Vercel reads `pyproject.toml` instead of `requirements.txt` when present).
+- **OTP / booking emails failing**: Use a 16-character Gmail **App Password** (with 2-Step Verification enabled) in `SMTP_PASSWORD`.
