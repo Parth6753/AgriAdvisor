@@ -3,6 +3,7 @@ AgriAdvisor - MySQL Database Version
 Complete backend with MySQL database integration
 """
 import os
+import sys
 import ssl
 import random
 import secrets
@@ -19,6 +20,11 @@ from flask_cors import CORS
 from email_validator import validate_email, EmailNotValidError
 from sqlalchemy import text
 
+# Ensure backend directory is importable when loaded as backend.app_mysql (e.g. on Vercel)
+BACKEND_DIR = os.path.dirname(os.path.abspath(__file__))
+if BACKEND_DIR not in sys.path:
+    sys.path.insert(0, BACKEND_DIR)
+
 # Import database and models
 from database import db, init_db, test_connection
 from models import User, OTP, Crop, IrrigationRecord, FarmTransaction, MarketPrice, LoginHistory, EquipmentBooking, GovernmentScheme
@@ -29,7 +35,8 @@ STATIC_FOLDER = os.path.abspath(os.path.join(os.path.dirname(__file__), '..', 'f
 app = Flask(__name__, static_folder=STATIC_FOLDER, static_url_path='')
 
 # Load configuration
-env = os.getenv('FLASK_ENV', 'development').lower()
+default_env = 'production' if os.getenv('VERCEL') else 'development'
+env = os.getenv('FLASK_ENV', default_env).lower()
 
 if env not in config:
     raise ValueError(f"Invalid FLASK_ENV: {env}")

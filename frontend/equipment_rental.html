@@ -526,7 +526,7 @@
 
             // Send booking confirmation email
             try {
-                const response = await fetch('http://localhost:5000/api/equipment/book', {
+                const response = await fetch('/api/equipment/book', {
                     method: 'POST',
                     headers: {
                         'Content-Type': 'application/json',

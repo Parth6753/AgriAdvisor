@@ -9,11 +9,20 @@ from urllib.parse import quote_plus
 from dotenv import load_dotenv
 
 BASE_DIR = Path(__file__).resolve().parent
-ROOT_DIR = BASE_DIR.parent.parent
+ROOT_DIR = BASE_DIR.parent
 load_dotenv(ROOT_DIR / ".env")
 
 
 def build_mysql_uri():
+    database_url = os.getenv("DATABASE_URL", "").strip()
+    if database_url:
+        if database_url.startswith("mysql://"):
+            database_url = database_url.replace("mysql://", "mysql+pymysql://", 1)
+        if "charset=" not in database_url:
+            sep = "&" if "?" in database_url else "?"
+            database_url = f"{database_url}{sep}charset=utf8mb4"
+        return database_url
+
     host = os.getenv("MYSQL_HOST", "localhost")
     port = os.getenv("MYSQL_PORT", "3306")
     user = os.getenv("MYSQL_USER", "root")
@@ -25,6 +34,37 @@ def build_mysql_uri():
         f"{quote_plus(password)}@{host}:{port}/{database}"
         "?charset=utf8mb4"
     )
+
+
+def build_engine_options():
+    opts = {
+        "pool_pre_ping": True,
+        "pool_recycle": 280,
+    }
+    if os.getenv("MYSQL_SSL", "").lower() in ("1", "true", "yes"):
+        ssl_ca = os.getenv("MYSQL_SSL_CA", "").strip()
+        if ssl_ca:
+            opts["connect_args"] = {"ssl": {"ca": ssl_ca}}
+        else:
+            opts["connect_args"] = {"ssl": {}}
+    return opts
+
+
+def build_cors_origins():
+    origins = [
+        origin.strip()
+        for origin in os.getenv(
+            "CORS_ORIGINS", "http://localhost:5000"
+        ).split(",")
+        if origin.strip()
+    ]
+    for env_var in ("VERCEL_URL", "VERCEL_PROJECT_PRODUCTION_URL"):
+        host = os.getenv(env_var, "").strip()
+        if host:
+            origin = host if host.startswith("http") else f"https://{host}"
+            if origin not in origins:
+                origins.append(origin)
+    return origins
 
 
 class Config:
@@ -41,6 +81,7 @@ class Config:
     MYSQL_DATABASE = os.getenv("MYSQL_DATABASE", "agriadvisor")
 
     SQLALCHEMY_DATABASE_URI = build_mysql_uri()
+    SQLALCHEMY_ENGINE_OPTIONS = build_engine_options()
     SQLALCHEMY_TRACK_MODIFICATIONS = False
     SQLALCHEMY_ECHO = DEBUG
 
@@ -80,21 +121,13 @@ class Config:
     ITEMS_PER_PAGE = 20
 
     # CORS
-    CORS_ORIGINS = [
-        origin.strip()
-        for origin in os.getenv(
-            "CORS_ORIGINS", "http://localhost:5000"
-        ).split(",")
-        if origin.strip()
-    ]
+    CORS_ORIGINS = build_cors_origins()
 
     @classmethod
     def validate(cls):
         required = {
             "SECRET_KEY": cls.SECRET_KEY,
             "JWT_SECRET": cls.JWT_SECRET,
-            "SMTP_EMAIL": cls.SMTP_EMAIL,
-            "SMTP_PASSWORD": cls.SMTP_PASSWORD,
         }
 
         for name, value in required.items():
@@ -108,6 +141,9 @@ class Config:
 
         if len(cls.JWT_SECRET) < 32:
             raise ValueError("JWT_SECRET must be at least 32 characters")
+
+        if not cls.SMTP_EMAIL or not cls.SMTP_PASSWORD:
+            print("⚠️ WARNING: SMTP_EMAIL / SMTP_PASSWORD not configured; emails will be disabled.")
 
 
 class DevelopmentConfig(Config):
@@ -134,6 +170,7 @@ class TestingConfig(Config):
     TESTING = True
     DEBUG = False
     SQLALCHEMY_DATABASE_URI = "sqlite:///:memory:"
+    SQLALCHEMY_ENGINE_OPTIONS = {}
 
 
 config = {

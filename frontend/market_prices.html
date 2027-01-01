@@ -242,7 +242,7 @@
             // Try to fetch from API FIRST
             try {
                 console.log('🔄 Fetching real-time market prices from API...');
-                const response = await fetch('http://localhost:5000/api/market-prices', {
+                const response = await fetch('/api/market-prices', {
                     method: 'GET',
                     headers: {
                         'Content-Type': 'application/json'

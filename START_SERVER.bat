@@ -47,11 +47,11 @@ if not exist "backend" (
 
 echo ✅ Backend directory found
 
-REM Check if .env file exists in parent root folder
-if not exist "..\.env" (
-    echo ❌ ERROR: ..\.env file not found
+REM Check if .env file exists in project root folder
+if not exist ".env" (
+    echo ❌ ERROR: .env file not found
     echo.
-    echo Please create .env from .env.example in the parent AgriAdvisor folder
+    echo Please create .env from .env.example in the project root folder
     echo.
     pause
     exit /b 1
@@ -106,7 +106,7 @@ if errorlevel 1 (
     echo Please check:
     echo   1. MySQL is running
     echo   2. Required packages are installed ^(pip install -r backend\requirements.txt^)
-    echo   3. ..\.env has correct MYSQL_HOST, MYSQL_PORT, MYSQL_USER, MYSQL_PASSWORD
+    echo   3. .env has correct MYSQL_HOST, MYSQL_PORT, MYSQL_USER, MYSQL_PASSWORD
     echo.
     pause
     exit /b 1

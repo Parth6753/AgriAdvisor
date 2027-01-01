@@ -1,6 +1,7 @@
 """
 Database initialization and connection management
 """
+import os
 from flask_sqlalchemy import SQLAlchemy
 from sqlalchemy import create_engine, text
 from sqlalchemy.exc import OperationalError
@@ -11,15 +12,22 @@ db = SQLAlchemy()
 def init_db(app):
     """Initialize database with Flask app"""
     db.init_app(app)
-    
+
+    skip_create_db = (
+        bool(os.getenv('VERCEL'))
+        or os.getenv('SKIP_CREATE_DB', '').lower() in ('1', 'true', 'yes')
+        or app.config.get('SQLALCHEMY_DATABASE_URI', '').startswith('sqlite')
+    )
+
     with app.app_context():
-        # Create database if it doesn't exist
-        create_database_if_not_exists(app.config)
-        
-        # Create all tables
-        db.create_all()
-        
-        print("✅ Database initialized successfully")
+        if not skip_create_db:
+            create_database_if_not_exists(app.config)
+
+        try:
+            db.create_all()
+            print("✅ Database initialized successfully")
+        except Exception as e:
+            print(f"⚠️ Database initialization warning: {e}")
 
 def create_database_if_not_exists(config):
     """Create MySQL database if it doesn't exist"""

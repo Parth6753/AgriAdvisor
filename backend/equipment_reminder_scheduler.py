@@ -16,7 +16,7 @@ from database import db
 from models import EquipmentBooking
 
 BASE_DIR = os.path.dirname(os.path.abspath(__file__))
-ROOT_ENV_PATH = os.path.abspath(os.path.join(BASE_DIR, "..", "..", ".env"))
+ROOT_ENV_PATH = os.path.abspath(os.path.join(BASE_DIR, "..", ".env"))
 load_dotenv(ROOT_ENV_PATH)
 
 SMTP_SERVER = os.getenv("SMTP_SERVER", "smtp.gmail.com")

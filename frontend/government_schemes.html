@@ -172,7 +172,7 @@
         // Load real government schemes from API
         async function loadGovernmentSchemes() {
             try {
-                const response = await fetch('http://localhost:5000/api/government-schemes');
+                const response = await fetch('/api/government-schemes');
                 const result = await response.json();
                 
                 if (result.success && result.schemes) {
