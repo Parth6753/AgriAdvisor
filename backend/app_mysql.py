@@ -398,6 +398,15 @@ def serve_static(path):
 
 # Authentication Endpoints
 
+@app.route('/api/auth/config', methods=['GET'])
+def auth_config():
+    """Return public client-side auth configuration"""
+    return jsonify({
+        'success': True,
+        'google_client_id': app.config.get('GOOGLE_CLIENT_ID', '').strip()
+    })
+
+
 @app.route('/api/auth/check-user', methods=['POST'])
 def check_user():
     """Check if username or email already exists"""

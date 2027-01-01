@@ -712,11 +712,28 @@
             }
         }
 
-        // Initialize Google Sign-In
-        const GOOGLE_CLIENT_ID = '798308935265-n31cmbnh91i3c8vcru670k76lp3rmhh2.apps.googleusercontent.com';
+        // Initialize Google Sign-In (loaded dynamically from backend /api/auth/config)
+        let GOOGLE_CLIENT_ID = '';
+
+        async function loadGoogleClientId() {
+            if (GOOGLE_CLIENT_ID) return GOOGLE_CLIENT_ID;
+            try {
+                const res = await fetch(`${API_URL}/auth/config`);
+                if (res.ok) {
+                    const cfg = await res.json();
+                    if (cfg.google_client_id) {
+                        GOOGLE_CLIENT_ID = cfg.google_client_id;
+                    }
+                }
+            } catch (e) {
+                console.error('Failed to load Google client config:', e);
+            }
+            return GOOGLE_CLIENT_ID;
+        }
         
         // Add click event listener to Google button
         document.addEventListener('DOMContentLoaded', function() {
+            loadGoogleClientId();
             const googleBtn = document.getElementById('googleLoginBtn');
             if (googleBtn) {
                 googleBtn.addEventListener('click', function(e) {
@@ -727,8 +744,13 @@
             }
         });
         
-        function loginWithGoogle() {
+        async function loginWithGoogle() {
             console.log('loginWithGoogle function called');
+            const clientId = await loadGoogleClientId();
+            if (!clientId) {
+                showToast('❌ Google Sign-In is not configured (missing GOOGLE_CLIENT_ID)', 'error');
+                return;
+            }
             
             // Google OAuth 2.0 endpoint for requesting an access token
             const oauth2Endpoint = 'https://accounts.google.com/o/oauth2/v2/auth';
@@ -739,7 +761,7 @@
 
             // Build OAuth URL with parameters
             const params = new URLSearchParams({
-                'client_id': GOOGLE_CLIENT_ID,
+                'client_id': clientId,
                 'redirect_uri': redirectUri,
                 'response_type': 'token',
                 'scope': 'https://www.googleapis.com/auth/userinfo.profile https://www.googleapis.com/auth/userinfo.email',
